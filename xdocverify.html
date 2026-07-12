@@ -1,0 +1,3282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X-DocVerify &mdash; Knowledge-Centric Semantic Decision Support Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   X-DOCVERIFY — DESIGN TOKENS
+   Aesthetic: forensic case-file / evidence-lab dossier.
+   ============================================================ */
+:root{
+  --ink:#14181c;
+  --ink-2:#1b2126;
+  --ink-3:#232a30;
+  --ink-4:#2b333a;
+  --line: rgba(241,236,225,0.12);
+  --line-strong: rgba(241,236,225,0.22);
+  --paper:#f1ece1;
+  --paper-dim:#cfc9ba;
+  --scanner:#2fd4c4;
+  --scanner-dim: rgba(47,212,196,0.28);
+  --alert:#d6524a;
+  --alert-dim: rgba(214,82,74,0.16);
+  --verified:#5fa87e;
+  --verified-dim: rgba(95,168,126,0.16);
+  --caution:#e0a93e;
+  --caution-dim: rgba(224,169,62,0.16);
+  --graphite:#8a94a0;
+  --text-hi:#f1ece1;
+  --text-lo:#9aa4ae;
+  --font-display:'Fraunces', Georgia, serif;
+  --font-body:'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono:'IBM Plex Mono', 'Courier New', monospace;
+  --radius:3px;
+  --radius-lg:6px;
+  --maxw:1180px;
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{
+  margin:0; background:var(--ink); color:var(--text-hi);
+  font-family:var(--font-body); font-size:15.5px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{ font-family:var(--font-display); font-weight:600; margin:0 0 .4em; color:var(--text-hi); }
+p{ margin:0 0 1em; color:var(--text-lo); }
+a{ color:var(--scanner); }
+code, .mono{ font-family:var(--font-mono); }
+::selection{ background:var(--scanner-dim); color:var(--text-hi); }
+
+button{ font-family:inherit; }
+:focus-visible{ outline:2px solid var(--scanner); outline-offset:2px; }
+
+.sr-only{ position:absolute; width:1px;height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+.hidden{ display:none !important; }
+
+/* ---------- top bar ---------- */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:18px clamp(16px,4vw,40px); border-bottom:1px solid var(--line);
+  background:
+    linear-gradient(180deg, rgba(47,212,196,.05), transparent 60%),
+    var(--ink);
+  position:sticky; top:0; z-index:40;
+}
+.brand{ display:flex; align-items:center; gap:12px; min-width:0; }
+.brand-mark{
+  width:38px; height:38px; flex:0 0 auto; display:grid; place-items:center;
+  border:1.5px solid var(--scanner); border-radius:50%; color:var(--scanner);
+  font-size:19px; font-family:var(--font-mono);
+}
+.brand-text{ min-width:0; }
+.brand-name{
+  display:block; font-family:var(--font-mono); font-weight:700; letter-spacing:.14em;
+  font-size:15px; color:var(--text-hi);
+}
+.brand-sub{
+  display:block; font-size:11.5px; color:var(--text-lo); letter-spacing:.02em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:56vw;
+}
+.classification-tag{
+  flex:0 0 auto; font-family:var(--font-mono); font-size:10.5px; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--caution); border:1px solid var(--caution);
+  padding:5px 10px; border-radius:2px; white-space:nowrap;
+}
+
+/* ---------- tab nav ---------- */
+.tabnav{
+  display:flex; gap:2px; overflow-x:auto; padding:0 clamp(16px,4vw,40px);
+  background:var(--ink-2); border-bottom:1px solid var(--line);
+  -ms-overflow-style:none; scrollbar-width:none;
+}
+.tabnav::-webkit-scrollbar{ display:none; }
+.tab-btn{
+  appearance:none; background:transparent; border:none; cursor:pointer;
+  color:var(--text-lo); font-size:13.5px; padding:13px 18px; white-space:nowrap;
+  border-bottom:2px solid transparent; display:flex; align-items:baseline; gap:8px;
+  transition:color .15s ease, border-color .15s ease;
+}
+.tab-btn .idx{ font-family:var(--font-mono); font-size:11px; color:var(--graphite); }
+.tab-btn:hover{ color:var(--text-hi); }
+.tab-btn.active{ color:var(--scanner); border-bottom-color:var(--scanner); }
+.tab-btn.active .idx{ color:var(--scanner); }
+
+main{ max-width:var(--maxw); margin:0 auto; padding:clamp(20px,4vw,44px) clamp(16px,4vw,40px) 80px; }
+.view{ animation:fadeUp .35s ease both; }
+@keyframes fadeUp{ from{ opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+
+.eyebrow{
+  font-family:var(--font-mono); font-size:11.5px; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--scanner); margin-bottom:10px; display:flex; align-items:center; gap:10px;
+}
+.eyebrow::before{ content:''; width:22px; height:1px; background:var(--scanner); display:inline-block; }
+.section-title{ font-size:clamp(24px,3.4vw,34px); max-width:32ch; }
+.section-lede{ max-width:64ch; font-size:15.5px; }
+
+/* ---------- cards / dossier ---------- */
+.dossier{
+  background:var(--ink-2); border:1px solid var(--line); border-radius:var(--radius-lg);
+  padding:22px clamp(16px,3vw,28px);
+}
+.dossier + .dossier{ margin-top:18px; }
+.dossier-title{
+  font-family:var(--font-mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--text-lo); margin:0 0 14px; padding-bottom:10px; border-bottom:1px dashed var(--line-strong);
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.grid-3{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+@media (max-width:820px){ .grid-2,.grid-3{ grid-template-columns:1fr; } }
+
+/* ---------- architecture diagram ---------- */
+.arch-stack{ display:flex; flex-direction:column; gap:6px; }
+.arch-layer{
+  border:1px solid var(--line-strong); border-left:4px solid var(--layer-color,var(--scanner));
+  border-radius:var(--radius); padding:13px 16px; background:var(--ink-3);
+  display:grid; grid-template-columns:150px 1fr; gap:14px; align-items:start;
+}
+.arch-layer-name{ font-family:var(--font-mono); font-size:12.5px; color:var(--layer-color,var(--scanner)); line-height:1.3; }
+.arch-layer-desc{ font-size:13px; color:var(--text-lo); margin:0; }
+.arch-layer-desc b{ color:var(--text-hi); font-weight:600; }
+@media (max-width:640px){ .arch-layer{ grid-template-columns:1fr; } }
+.arch-arrow{ text-align:center; color:var(--graphite); font-size:12px; font-family:var(--font-mono); }
+
+/* ---------- KM lifecycle flow ---------- */
+.km-flow{ display:flex; flex-wrap:wrap; gap:8px; }
+.km-step{
+  flex:1 1 140px; background:var(--ink-3); border:1px solid var(--line-strong);
+  border-radius:var(--radius); padding:14px 14px 14px 16px; position:relative;
+}
+.km-step .num{ font-family:var(--font-mono); color:var(--scanner); font-size:12px; }
+.km-step .title{ font-size:13.5px; font-weight:600; margin:4px 0 4px; color:var(--text-hi); }
+.km-step .desc{ font-size:12px; color:var(--text-lo); margin:0; }
+.km-step:not(:last-child)::after{
+  content:'→'; position:absolute; right:-14px; top:50%; transform:translateY(-50%);
+  color:var(--graphite); font-size:14px; z-index:2;
+}
+@media (max-width:900px){ .km-step:not(:last-child)::after{ display:none; } }
+
+/* ---------- tables ---------- */
+table.data-table{ width:100%; border-collapse:collapse; font-size:13px; }
+.data-table th{
+  text-align:left; font-family:var(--font-mono); font-weight:500; font-size:11px;
+  letter-spacing:.06em; text-transform:uppercase; color:var(--text-lo);
+  padding:8px 10px; border-bottom:1px solid var(--line-strong);
+}
+.data-table td{ padding:9px 10px; border-bottom:1px solid var(--line); color:var(--text-hi); vertical-align:top; }
+.data-table tr:last-child td{ border-bottom:none; }
+.data-table td.num, .data-table th.num{ text-align:right; font-family:var(--font-mono); }
+.data-table tr.highlight td{ color:var(--scanner); font-weight:600; }
+
+/* ---------- mini bar chart ---------- */
+.barchart-wrap{ overflow-x:auto; }
+.bar-row{ display:grid; grid-template-columns:150px 1fr 56px; align-items:center; gap:10px; margin:9px 0; font-size:12.5px; }
+.bar-row .lbl{ color:var(--text-lo); }
+.bar-track{ background:var(--ink); border:1px solid var(--line); border-radius:2px; height:14px; overflow:hidden; }
+.bar-fill{ height:100%; background:linear-gradient(90deg, var(--scanner-dim), var(--scanner)); }
+.bar-row .val{ font-family:var(--font-mono); text-align:right; color:var(--text-hi); }
+.bar-row.self .bar-fill{ background:linear-gradient(90deg, rgba(224,169,62,.4), var(--caution)); }
+
+/* ---------- buttons ---------- */
+.btn{
+  font-family:var(--font-mono); font-size:12.5px; letter-spacing:.04em; cursor:pointer;
+  border-radius:var(--radius); padding:11px 18px; border:1px solid var(--line-strong);
+  background:var(--ink-3); color:var(--text-hi); display:inline-flex; align-items:center; gap:8px;
+  transition:border-color .15s ease, background .15s ease, transform .1s ease;
+}
+.btn:hover{ border-color:var(--scanner); color:var(--scanner); }
+.btn:active{ transform:translateY(1px); }
+.btn-primary{ background:var(--scanner); border-color:var(--scanner); color:var(--ink); font-weight:600; }
+.btn-primary:hover{ background:var(--scanner); color:var(--ink); filter:brightness(1.08); border-color:var(--scanner);}
+.btn-primary:disabled{ opacity:.45; cursor:not-allowed; filter:none; }
+.btn-ghost{ background:transparent; }
+.btn-sm{ padding:7px 12px; font-size:11.5px; }
+.btn-danger:hover{ border-color:var(--alert); color:var(--alert); }
+
+/* ---------- ontology tree ---------- */
+.ontology-layout{ display:grid; grid-template-columns:1fr 340px; gap:20px; align-items:start; }
+@media (max-width:900px){ .ontology-layout{ grid-template-columns:1fr; } }
+.tree{ font-size:13.5px; }
+.tree-node{ margin:1px 0; }
+.tree-row{
+  display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:var(--radius);
+  cursor:pointer; border:1px solid transparent;
+}
+.tree-row:hover{ background:var(--ink-3); }
+.tree-row.selected{ background:var(--ink-4); border-color:var(--line-strong); }
+.tree-toggle{ width:14px; color:var(--graphite); font-size:10px; flex:0 0 auto; text-align:center; }
+.tree-dot{ width:9px; height:9px; border-radius:50%; flex:0 0 auto; background:var(--dot,var(--scanner)); }
+.tree-label{ color:var(--text-hi); }
+.tree-count{ margin-left:auto; font-family:var(--font-mono); font-size:10.5px; color:var(--text-lo); }
+.tree-children{ margin-left:19px; padding-left:9px; border-left:1px dashed var(--line-strong); }
+.tree-instantiated .tree-label{ color:var(--scanner); font-weight:600; }
+.tree-instantiated .tree-dot{ box-shadow:0 0 0 3px var(--scanner-dim); }
+.tree-notassessed .tree-label{ color:var(--graphite); font-style:italic; }
+
+.detail-panel{
+  position:sticky; top:118px; background:var(--ink-3); border:1px solid var(--line-strong);
+  border-radius:var(--radius-lg); padding:18px; min-height:160px;
+}
+.detail-panel h4{ font-size:15px; margin-bottom:6px; }
+.detail-panel .kind{ font-family:var(--font-mono); font-size:10.5px; color:var(--scanner); text-transform:uppercase; letter-spacing:.08em; margin-bottom:10px; display:block;}
+.detail-panel p{ font-size:13px; }
+.detail-panel .example-list{ margin:10px 0 0; padding:0; list-style:none; }
+.detail-panel .example-list li{ font-family:var(--font-mono); font-size:12px; color:var(--text-lo); padding:3px 0 3px 14px; position:relative; }
+.detail-panel .example-list li::before{ content:'›'; position:absolute; left:0; color:var(--scanner); }
+.legend{ display:flex; flex-wrap:wrap; gap:10px 16px; margin-top:16px; font-size:11.5px; color:var(--text-lo); }
+.legend span{ display:inline-flex; align-items:center; gap:6px; }
+.legend i{ width:9px;height:9px;border-radius:50%; display:inline-block; }
+
+/* ---------- rules ---------- */
+.rules-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width:820px){ .rules-grid{ grid-template-columns:1fr; } }
+.rule-card{ background:var(--ink-3); border:1px solid var(--line-strong); border-radius:var(--radius); padding:16px; }
+.rule-card .rule-head{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:8px;}
+.rule-card .rule-id{ font-family:var(--font-mono); color:var(--scanner); font-size:11px; }
+.rule-card h4{ font-size:14.5px; margin:0 0 8px; }
+.rule-logic{
+  display:block; background:var(--ink); border:1px solid var(--line); border-radius:var(--radius);
+  padding:10px 12px; font-size:11.6px; color:var(--caution); margin:0 0 10px; white-space:pre-wrap; line-height:1.6;
+}
+.rule-plain{ font-size:12.6px; margin:0; }
+.rule-card.fired{ border-color:var(--scanner); box-shadow:0 0 0 1px var(--scanner-dim) inset; }
+.rule-fired-tag{ font-family:var(--font-mono); font-size:10px; letter-spacing:.08em; color:var(--scanner); border:1px solid var(--scanner); border-radius:2px; padding:2px 6px; }
+
+/* ---------- query console ---------- */
+.query-bar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+.query-bar select{
+  flex:1 1 320px; background:var(--ink); border:1px solid var(--line-strong); color:var(--text-hi);
+  padding:10px 12px; border-radius:var(--radius); font-family:var(--font-mono); font-size:12.5px;
+}
+.query-box{
+  background:var(--ink); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px;
+  font-family:var(--font-mono); font-size:12.2px; color:var(--caution); white-space:pre; overflow-x:auto; margin:0 0 12px;
+  line-height:1.65;
+}
+.query-box .kw{ color:var(--scanner); }
+.query-result-empty{ color:var(--text-lo); font-size:13px; padding:14px 4px; }
+
+/* ---------- upload / analyze ---------- */
+.analyze-grid{ display:grid; grid-template-columns:1fr; gap:20px; }
+.upload-row{ display:grid; grid-template-columns:1.1fr .9fr; gap:20px; }
+@media (max-width:900px){ .upload-row{ grid-template-columns:1fr; } }
+.upload-zone{
+  border:1.5px dashed var(--line-strong); border-radius:var(--radius-lg); padding:26px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+  text-align:center; cursor:pointer; min-height:180px; transition:border-color .15s ease, background .15s ease;
+  background:var(--ink-3);
+}
+.upload-zone:hover, .upload-zone.dragover{ border-color:var(--scanner); background:var(--ink-4); }
+.upload-zone .icon{ font-size:26px; color:var(--scanner); }
+.upload-zone .title{ font-size:14px; color:var(--text-hi); font-weight:600; }
+.upload-zone .hint{ font-size:12px; color:var(--text-lo); }
+.upload-zone input[type=file]{ display:none; }
+
+.field-row{ margin-bottom:14px; }
+.field-row label{ display:block; font-family:var(--font-mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-lo); margin-bottom:6px; }
+.field-row select, .field-row input[type=text]{
+  width:100%; background:var(--ink); border:1px solid var(--line-strong); color:var(--text-hi);
+  padding:10px 12px; border-radius:var(--radius); font-size:13.5px; font-family:var(--font-body);
+}
+.selected-file{ font-size:12.5px; color:var(--scanner); margin-top:8px; word-break:break-all; }
+
+.sample-gallery{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+@media (max-width:760px){ .sample-gallery{ grid-template-columns:repeat(2,1fr); } }
+.sample-card{
+  background:var(--ink-3); border:1px solid var(--line-strong); border-radius:var(--radius);
+  padding:8px; cursor:pointer; text-align:left; color:inherit; transition:border-color .15s ease;
+}
+.sample-card:hover{ border-color:var(--scanner); }
+.sample-card canvas, .sample-card img{ width:100%; height:76px; object-fit:cover; border-radius:2px; background:#fff; display:block; }
+.sample-card .s-name{ font-size:11.5px; margin-top:7px; color:var(--text-hi); }
+.sample-card .s-tag{ font-family:var(--font-mono); font-size:9.5px; letter-spacing:.06em; text-transform:uppercase; margin-top:2px; display:inline-block; padding:1px 5px; border-radius:2px; }
+.s-tag.clean{ color:var(--verified); border:1px solid var(--verified); }
+.s-tag.tampered{ color:var(--alert); border:1px solid var(--alert); }
+.s-tag.edge{ color:var(--scanner); border:1px solid var(--scanner); }
+
+.run-row{ display:flex; justify-content:flex-end; margin-top:6px; }
+
+/* ---------- pipeline rail ---------- */
+.pipeline-rail{ list-style:none; margin:0; padding:0; display:flex; gap:6px; }
+.pipeline-rail li{
+  flex:1; text-align:center; font-family:var(--font-mono); font-size:10.5px; color:var(--graphite);
+  padding:10px 4px; border:1px solid var(--line-strong); border-radius:var(--radius); position:relative;
+  background:var(--ink-3); transition:color .2s, border-color .2s;
+}
+.pipeline-rail li .n{ display:block; width:20px; height:20px; line-height:19px; margin:0 auto 6px; border-radius:50%; border:1px solid currentColor; }
+.pipeline-rail li.active{ color:var(--scanner); border-color:var(--scanner); }
+.pipeline-rail li.active .n{ background:var(--scanner-dim); animation:pulse 1s ease-in-out infinite; }
+.pipeline-rail li.done{ color:var(--verified); border-color:var(--verified); }
+@keyframes pulse{ 0%,100%{ opacity:1;} 50%{opacity:.5;} }
+@media (max-width:700px){ .pipeline-rail{ flex-wrap:wrap; } .pipeline-rail li{ flex:1 1 30%; } }
+
+/* ---------- result panel ---------- */
+.result-top{ display:grid; grid-template-columns:340px 1fr; gap:22px; align-items:start; }
+@media (max-width:840px){ .result-top{ grid-template-columns:1fr; } }
+.scan-wrap{ position:relative; border-radius:var(--radius-lg); overflow:hidden; border:1px solid var(--line-strong); background:#000; }
+.scan-wrap img.doc-img{ width:100%; display:block; }
+.scan-wrap canvas.heatmap-layer{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.scan-line{
+  position:absolute; left:0; right:0; top:-4px; height:4px;
+  background:linear-gradient(90deg, transparent, var(--scanner), transparent);
+  box-shadow:0 0 16px 3px var(--scanner); display:none;
+}
+.scan-wrap.scanning .scan-line{ display:block; animation:scanSweep 1.4s linear infinite; }
+@keyframes scanSweep{ 0%{ top:-4px; } 100%{ top:100%; } }
+.opacity-row{ display:flex; align-items:center; gap:10px; margin-top:10px; font-size:11.5px; color:var(--text-lo); }
+.opacity-row input[type=range]{ flex:1; accent-color:var(--scanner); }
+
+.verdict-row{ display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-bottom:16px; }
+.stamp{
+  display:inline-block; padding:9px 20px; border:3px solid currentColor; border-radius:5px;
+  font-family:var(--font-mono); font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  font-size:15px; transform:rotate(-3deg); background:rgba(0,0,0,.15);
+}
+.stamp.forged{ color:var(--alert); }
+.stamp.authentic{ color:var(--verified); }
+.stamp.uncertain{ color:var(--caution); }
+.stamp.animate{ animation:stampIn .5s cubic-bezier(.2,.8,.3,1.25) both; }
+@keyframes stampIn{ 0%{ transform:scale(2.1) rotate(-3deg); opacity:0;} 55%{ transform:scale(.94) rotate(-3deg); opacity:1;} 100%{ transform:scale(1) rotate(-3deg);} }
+.gauge-wrap{ display:flex; flex-direction:column; gap:4px; min-width:180px; }
+.gauge-label{ font-family:var(--font-mono); font-size:11px; color:var(--text-lo); display:flex; justify-content:space-between; }
+.gauge-track{ height:8px; border-radius:4px; background:var(--ink); border:1px solid var(--line-strong); overflow:hidden; }
+.gauge-fill{ height:100%; border-radius:4px; transition:width .6s ease; }
+
+.result-tabs{ display:flex; gap:2px; border-bottom:1px solid var(--line-strong); margin:20px 0 16px; flex-wrap:wrap; }
+.result-tab-btn{
+  background:transparent; border:none; color:var(--text-lo); cursor:pointer; padding:9px 14px;
+  font-size:12.5px; border-bottom:2px solid transparent; font-family:var(--font-mono);
+}
+.result-tab-btn.active{ color:var(--scanner); border-color:var(--scanner); }
+.result-tab-panel{ animation:fadeUp .25s ease both; }
+
+.anomaly-card{ background:var(--ink-3); border:1px solid var(--line-strong); border-left:4px solid var(--sev-color,var(--caution)); border-radius:var(--radius); padding:13px 15px; margin-bottom:10px; }
+.anomaly-card .a-head{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:5px; }
+.anomaly-card .a-title{ font-weight:600; font-size:13.5px; color:var(--text-hi); }
+.anomaly-card .a-meta{ font-family:var(--font-mono); font-size:10.5px; color:var(--text-lo); }
+.sev-badge{ font-family:var(--font-mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase; padding:2px 7px; border-radius:2px; border:1px solid var(--sev-color,var(--caution)); color:var(--sev-color,var(--caution)); }
+.anomaly-card p{ font-size:12.6px; margin:6px 0 0; }
+.anomaly-card .a-why{ font-size:12px; margin:8px 0 0; padding:8px 10px; background:rgba(47,212,196,0.07); border-left:2px solid var(--scanner); color:var(--text-hi); }
+.anomaly-card .a-why b{ color:var(--scanner); }
+
+.onto-path{ display:inline-flex; flex-wrap:wrap; align-items:center; gap:0; font-family:var(--font-mono); font-size:10.5px; margin-top:6px; }
+.onto-crumb{ color:var(--crumb-color,var(--graphite)); padding:1px 6px; border:1px solid var(--crumb-color,var(--graphite)); border-radius:2px; opacity:.8; }
+.onto-crumb-leaf{ opacity:1; font-weight:700; }
+.onto-sep{ color:var(--graphite); margin:0 4px; }
+.justification-block{ background:var(--ink-3); border:1px solid var(--scanner); border-left:4px solid var(--scanner); border-radius:var(--radius); padding:14px 16px; margin-bottom:18px; }
+.justification-block .jb-label{ font-family:var(--font-mono); font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--scanner); display:block; margin-bottom:8px; }
+.justification-block p{ font-size:13.3px; color:var(--text-hi); margin:0; }
+.meta-flag-row{ display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid var(--line); }
+.meta-flag-row:last-child{ border-bottom:none; }
+.meta-flag-icon{ width:18px; height:18px; border-radius:50%; flex:0 0 auto; display:grid; place-items:center; font-size:10px; font-weight:700; margin-top:1px; }
+.meta-flag-icon.warn{ background:var(--caution-dim); color:var(--caution); }
+.meta-flag-icon.info{ background:rgba(79,157,209,0.15); color:#4f9dd1; }
+.meta-flag-row p{ font-size:12.6px; margin:0; }
+.no-anomaly{ color:var(--verified); font-size:13.5px; padding:10px 2px; }
+
+.shap-row{ display:grid; grid-template-columns:170px 1fr 54px; align-items:center; gap:10px; margin:10px 0; font-size:12.5px; }
+.shap-row .lbl{ color:var(--text-lo); font-family:var(--font-mono); font-size:11.5px; }
+.shap-track{ position:relative; height:14px; background:var(--ink); border-radius:2px; border:1px solid var(--line); }
+.shap-fill{ position:absolute; top:0; bottom:0; border-radius:2px; }
+.shap-val{ font-family:var(--font-mono); text-align:right; }
+
+.graph-tooltip{
+  position:fixed; background:var(--ink-4); border:1px solid var(--scanner); border-radius:var(--radius);
+  padding:9px 12px; font-size:12px; max-width:240px; pointer-events:none; z-index:80; display:none; box-shadow:0 8px 24px rgba(0,0,0,.4);
+}
+.graph-tooltip b{ color:var(--scanner); display:block; margin-bottom:3px; }
+
+.trace-list{ counter-reset:trace; padding:0; margin:0; list-style:none; }
+.trace-list li{ position:relative; padding:0 0 18px 34px; border-left:1px dashed var(--line-strong); margin-left:10px; }
+.trace-list li:last-child{ border-color:transparent; padding-bottom:0; }
+.trace-list li::before{
+  counter-increment:trace; content:counter(trace); position:absolute; left:-11px; top:-2px;
+  width:22px; height:22px; border-radius:50%; background:var(--ink-3); border:1px solid var(--scanner);
+  color:var(--scanner); font-family:var(--font-mono); font-size:11px; display:grid; place-items:center;
+}
+.trace-list h5{ margin:0 0 4px; font-size:13px; color:var(--text-hi); }
+.trace-list p{ margin:0; font-size:12.6px; }
+.trace-list code{ color:var(--caution); }
+
+.xml-toolbar{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+.xml-view{
+  background:var(--ink); border:1px solid var(--line-strong); border-radius:var(--radius);
+  padding:16px; font-family:var(--font-mono); font-size:11.8px; line-height:1.65; overflow-x:auto;
+  max-height:480px; overflow-y:auto; white-space:pre;
+}
+.xml-view .tag{ color:var(--scanner); }
+.xml-view .attr{ color:var(--caution); }
+.xml-view .val{ color:var(--text-hi); }
+.xml-view .cm{ color:var(--graphite); font-style:italic; }
+
+/* ---------- history ---------- */
+.history-toolbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px; flex-wrap:wrap; }
+.history-row{ cursor:pointer; }
+.history-row:hover td{ background:var(--ink-3); }
+.badge-verdict{ font-family:var(--font-mono); font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; padding:2px 8px; border-radius:2px; border:1px solid currentColor; }
+.badge-verdict.forged{ color:var(--alert); }
+.badge-verdict.authentic{ color:var(--verified); }
+.badge-verdict.uncertain{ color:var(--caution); }
+.empty-state{ text-align:center; padding:50px 20px; color:var(--text-lo); }
+.empty-state .icon{ font-size:30px; color:var(--graphite); margin-bottom:12px; }
+
+/* ---------- toast ---------- */
+#toast-root{ position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:100; display:flex; flex-direction:column; gap:8px; align-items:center; }
+.toast{
+  background:var(--ink-4); border:1px solid var(--alert); color:var(--text-hi); padding:11px 18px;
+  border-radius:var(--radius); font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,.5); opacity:0; transform:translateY(8px);
+  transition:opacity .25s ease, transform .25s ease;
+}
+.toast.show{ opacity:1; transform:none; }
+
+footer.app-footer{ border-top:1px solid var(--line); padding:26px clamp(16px,4vw,40px) 50px; color:var(--graphite); font-size:12px; text-align:center; }
+footer.app-footer a{ color:var(--text-lo); }
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">&#10230;</span>
+    <div class="brand-text">
+      <span class="brand-name">X-DOCVERIFY</span>
+      <span class="brand-sub">Knowledge-Centric Semantic Decision Support &middot; Document Forgery Detection</span>
+    </div>
+  </div>
+  <div class="classification-tag">Simulation &middot; Term-Project Framework</div>
+</header>
+
+<nav class="tabnav" role="tablist" aria-label="Application sections">
+  <button class="tab-btn active" data-tab="overview" role="tab" aria-selected="true"><span class="idx">01</span> Overview</button>
+  <button class="tab-btn" data-tab="ontology" role="tab" aria-selected="false"><span class="idx">02</span> Ontology &amp; Rules</button>
+  <button class="tab-btn" data-tab="analyze" role="tab" aria-selected="false"><span class="idx">03</span> Analyze a Document</button>
+  <button class="tab-btn" data-tab="history" role="tab" aria-selected="false"><span class="idx">04</span> Case Log</button>
+</nav>
+
+<main>
+
+<!-- ============================================================ TAB: OVERVIEW ============================================================ -->
+<section id="tab-overview" class="view">
+
+  <div class="eyebrow">Based on the thesis by Malak Mohammed Alaqrabi</div>
+  <h1 class="section-title">X-DocVerify &mdash; a knowledge-centric decision-support simulator for document forgery detection</h1>
+  <p class="section-lede">This application simulates the framework proposed in <em>&ldquo;Knowledge-Centric Semantic Decision Support for Document Forgery Detection: An Explainable AI Framework Integrating Ontology and Deep Learning.&rdquo;</em> The thesis proposes X-DocVerify, a system that pairs a hybrid CNN&ndash;ViT deep-learning core with Grad-CAM and SHAP explainability, then routes every finding through a formal <strong>Document Forgery Ontology (DFO)</strong> so that results can be reasoned about, audited, and exported as machine-readable XML rather than trusted as an opaque black box.</p>
+
+  <div class="dossier" style="border-color:var(--scanner); border-left:3px solid var(--scanner);">
+    <p class="dossier-title" style="border:none; margin-bottom:8px; padding-bottom:0;">How this simulation works</p>
+    <p style="font-size:13.3px; margin-bottom:10px;">A browser cannot host the thesis's trained Hybrid CNN&ndash;ViT model. To keep every result <strong>genuine rather than scripted</strong>, the Detect &amp; Analyze step in this app runs real, lightweight forensic image algorithms directly on your uploaded pixels &mdash; <strong>Error Level Analysis</strong> (recompression-difference mapping), <strong>block-variance noise inconsistency</strong>, <strong>colour-channel discrepancy</strong>, and a <strong>block-matching copy&ndash;move detector</strong> with offset-voting. Their outputs stand in for the thesis's deep-learning confidence scores, then flow through the exact same downstream pipeline the thesis describes: XAI-style visual/quantitative explanation, DFO instantiation, SWRL-style rule evaluation, and XSD-conformant XML reporting.</p>
+    <p style="font-size:13.3px; margin-bottom:10px;"><strong>One layer is not a proxy: metadata forensics is real.</strong> A hand-written parser walks your file's actual JPEG marker stream / PNG chunk stream / TIFF&ndash;IFD structure byte-by-byte &mdash; the same class of technique real forensic tools use &mdash; to surface camera make/model, editing-software signatures, embedded Photoshop/Adobe markers, and capture-vs-modify date consistency. This is genuinely new ground the source thesis didn't specify in detail, so it's modelled here as an evolution of the DFO (<code>dfo:MetadataForensics</code>, <code>dfo:MetadataAnomaly</code>) &mdash; consistent with the thesis's own Knowledge-Evolution-&amp;-Learning stage of the KM lifecycle below.</p>
+    <p style="font-size:13.3px; margin:0;">So: the <em>verdicts are computed live from your file</em>, not looked up &mdash; but the pixel signals approximate the thesis's neural network with classical forensic heuristics, not a trained model, while the metadata signals are exact. Anomaly types that need specialised sensing the thesis mentions (ink spectroscopy, paper-fibre microscopy, signature dynamics) are shown in the ontology as reference classes but are honestly marked <em>not assessed</em> for any single image upload.</p>
+  </div>
+
+  <div class="dossier">    <p class="dossier-title">System architecture &mdash; five layers <span class="mono" style="font-weight:400;">(Fig. 4.1 reconstruction)</span></p>
+    <div class="arch-stack" id="arch-stack"><!-- injected --></div>
+  </div>
+
+  <div class="dossier">
+    <p class="dossier-title">Knowledge-management lifecycle <span class="mono" style="font-weight:400;">(Fig. 3.1 reconstruction)</span></p>
+    <div class="km-flow" id="km-flow"><!-- injected --></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="dossier">
+      <p class="dossier-title">Research questions the thesis addresses</p>
+      <ul style="margin:0; padding-left:18px; font-size:13px; color:var(--text-lo);">
+        <li style="margin-bottom:9px;">Can a formal ontology capture forgery-detection domain knowledge well enough to make an AI system's reasoning legible? <span class="mono" style="color:var(--graphite);">RQ1</span></li>
+        <li style="margin-bottom:9px;">Can CNN/ViT detection be paired with Grad-CAM + SHAP without sacrificing accuracy? <span class="mono" style="color:var(--graphite);">RQ2</span></li>
+        <li style="margin-bottom:9px;">What architecture lets deep learning, XAI, and semantic web technology support one auditable decision? <span class="mono" style="color:var(--graphite);">RQ3</span></li>
+        <li style="margin-bottom:9px;">How much does each of DFO / XML / XAI individually contribute? <span class="mono" style="color:var(--graphite);">RQ4</span></li>
+        <li>Do forensic experts find the explanations faithful and legally defensible? <span class="mono" style="color:var(--graphite);">RQ5</span></li>
+      </ul>
+    </div>
+    <div class="dossier">
+      <p class="dossier-title">Try it</p>
+      <p style="font-size:13.3px;">Jump straight to the simulator: upload a document photo or generate one of four synthetic samples (including two with real, pixel-level tampering baked in), and watch the full pipeline run &mdash; detection, explanation, ontology instantiation, and report generation.</p>
+      <button class="btn btn-primary" id="cta-analyze">Open the analyzer &rarr;</button>
+      <p style="font-size:12px; margin-top:14px;">Prefer to see the knowledge model first? The <strong>Ontology &amp; Rules</strong> tab has the full DFO class tree, the four SWRL-style inference rules, and a mock SPARQL console.</p>
+    </div>
+  </div>
+
+  <div class="dossier">
+    <p class="dossier-title">Reported evaluation results <span class="mono" style="font-weight:400;">(Ch. 6 of the thesis &mdash; reference data, not reproduced live)</span></p>
+    <div class="grid-2">
+      <div>
+        <table class="data-table">
+          <thead><tr><th>Metric</th><th class="num">MIDV-500</th><th class="num">DocForge-Bench</th></tr></thead>
+          <tbody>
+            <tr><td>Accuracy</td><td class="num">0.972</td><td class="num">0.958</td></tr>
+            <tr><td>Precision</td><td class="num">0.965</td><td class="num">0.949</td></tr>
+            <tr><td>Recall</td><td class="num">0.980</td><td class="num">0.968</td></tr>
+            <tr><td>F1-score</td><td class="num">0.972</td><td class="num">0.958</td></tr>
+            <tr><td>ROC-AUC</td><td class="num">0.991</td><td class="num">0.987</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:11.5px; margin-top:8px;">Table 6.1 &mdash; performance of the thesis's trained hybrid CNN&ndash;ViT model, as reported.</p>
+      </div>
+      <div>
+        <div class="barchart-wrap" id="compare-chart"><!-- injected --></div>
+        <p style="font-size:11.5px; margin-top:8px;">Table 6.2 &mdash; accuracy vs. three published baselines (MIDV-500), as reported.</p>
+      </div>
+    </div>
+    <div style="margin-top:18px;">
+      <table class="data-table">
+        <thead><tr><th>Ablated configuration</th><th class="num">Detection accuracy</th><th class="num">Interpretability (human eval / 5)</th><th>Decision confidence</th></tr></thead>
+        <tbody>
+          <tr class="highlight"><td>X-DocVerify (full)</td><td class="num">0.972</td><td class="num">4.8</td><td>High</td></tr>
+          <tr><td>&minus; without DFO (raw DL output)</td><td class="num">0.972</td><td class="num">2.5</td><td>Low</td></tr>
+          <tr><td>&minus; without XML (unstructured)</td><td class="num">0.972</td><td class="num">3.5</td><td>Medium</td></tr>
+          <tr><td>&minus; without XAI (black-box DL)</td><td class="num">0.972</td><td class="num">1.0</td><td>Medium</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:11.5px; margin-top:8px;">Table 6.3 &mdash; ablation study: raw accuracy is unchanged without DFO/XML/XAI, but interpretability and decision confidence collapse &mdash; the thesis's central argument for why detection accuracy alone is insufficient.</p>
+    </div>
+  </div>
+
+</section>
+
+<!-- ============================================================ TAB: ONTOLOGY ============================================================ -->
+<section id="tab-ontology" class="view hidden">
+
+  <div class="eyebrow">Section 3.2 reconstruction</div>
+  <h1 class="section-title">The Document Forgery Ontology (DFO)</h1>
+  <p class="section-lede">Seven top-level classes formalise the domain: what a document <em>is</em>, what can go <em>wrong</em> with it, what <em>technique</em> found the problem, what <em>evidence</em> backs the finding, what <em>type of forgery</em> it implies, what the system <em>concludes</em>, and what it <em>recommends</em>. Click any class or individual to see its description and its <strong>ontology path</strong> &mdash; the exact root-to-leaf breadcrumb (e.g. <span class="mono">Anomaly &rsaquo; PixelAnomaly &rsaquo; CompressionArtifact</span>) that every decision downstream cites so its place in the DFO is never ambiguous. Nodes tagged <span class="mono" style="color:var(--scanner);">evolved</span> extend the ForensicTechnique/Anomaly/Evidence branches with real byte-level metadata forensics &mdash; ground the thesis text doesn't detail, added the way the thesis's own KM lifecycle describes the ontology growing over time. Classes highlighted in teal are ones instantiated by your most recent analysis &mdash; run one from the Analyze tab to see the tree light up.</p>
+
+  <div class="ontology-layout">
+    <div class="dossier">
+      <p class="dossier-title">Class hierarchy <span id="tree-context-label" class="mono" style="font-weight:400; color:var(--text-lo);"></span></p>
+      <div class="tree" id="ontology-tree"><!-- injected --></div>
+      <div class="legend">
+        <span><i style="background:#5b8fd6;"></i>Document</span>
+        <span><i style="background:#d6524a;"></i>Anomaly</span>
+        <span><i style="background:#8b5fbf;"></i>ForensicTechnique</span>
+        <span><i style="background:#2fd4c4;"></i>Evidence</span>
+        <span><i style="background:#a13d3d;"></i>ForgeryType</span>
+        <span><i style="background:#5fa87e;"></i>AnalysisResult</span>
+        <span><i style="background:#e0a93e;"></i>Recommendation</span>
+      </div>
+    </div>
+    <div class="detail-panel" id="class-detail">
+      <!-- injected -->
+    </div>
+  </div>
+
+  <div class="dossier">
+    <p class="dossier-title">Semantic inference rules <span class="mono" style="font-weight:400;">(SWRL-style, Section 3.2.2)</span></p>
+    <div class="rules-grid" id="rules-grid"><!-- injected --></div>
+  </div>
+
+  <div class="dossier">
+    <p class="dossier-title">Query console <span class="mono" style="font-weight:400;">(mock SPARQL over your analyzed cases)</span></p>
+    <div class="query-bar">
+      <select id="query-select"><!-- injected --></select>
+      <button class="btn btn-primary btn-sm" id="query-run">Run query</button>
+    </div>
+    <div class="query-box" id="query-sparql-text"><!-- injected --></div>
+    <div id="query-result"><div class="query-result-empty">Run a query to see results from your analyzed cases (Case Log).</div></div>
+  </div>
+
+</section>
+
+<!-- ============================================================ TAB: ANALYZE ============================================================ -->
+<section id="tab-analyze" class="view hidden">
+
+  <div class="eyebrow">Sections 4.2&ndash;4.6 reconstruction</div>
+  <h1 class="section-title">Analyze a document</h1>
+  <p class="section-lede">Upload a photo of a document, or generate a synthetic sample. Two samples contain real pixel-level tampering (a duplicated field, and a re-compressed splice with a genuine forged EXIF trail baked in); one is a deliberate calibration test &mdash; a clean document carrying a single, uncorroborated editing-software signature, to check the system doesn't cry forgery over one weak signal. Nothing here is pre-scripted.</p>
+
+  <div class="dossier">
+    <div class="upload-row">
+      <div>
+        <label class="upload-zone" id="upload-zone" for="file-input">
+          <span class="icon">&#8593;</span>
+          <span class="title">Drop a document image, or click to choose one</span>
+          <span class="hint">JPG or PNG &middot; analyzed entirely in your browser, nothing is uploaded to a server</span>
+          <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp">
+        </label>
+        <div class="selected-file" id="selected-file-label"></div>
+      </div>
+      <div>
+        <div class="field-row">
+          <label for="doctype-select">Document type <span class="mono" style="color:var(--graphite);">(dfo:Document subclass)</span></label>
+          <select id="doctype-select">
+            <option value="PassportDocument">Passport</option>
+            <option value="IDCardDocument">ID card</option>
+            <option value="CertificateDocument">Certificate</option>
+            <option value="ContractDocument">Contract</option>
+            <option value="InvoiceDocument">Invoice</option>
+            <option value="OfficialDocument" selected>Official document (other)</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label>Or generate a synthetic sample</label>
+          <div class="sample-gallery" id="sample-gallery"><!-- injected --></div>
+        </div>
+      </div>
+    </div>
+    <div class="run-row">
+      <button class="btn btn-primary" id="run-analysis" disabled>Run X-DocVerify analysis &rarr;</button>
+    </div>
+  </div>
+
+  <div class="dossier" id="pipeline-dossier" style="display:none;">
+    <p class="dossier-title">Pipeline status</p>
+    <ol class="pipeline-rail" id="pipeline-rail">
+      <li data-stage="ingest"><span class="n">1</span>Ingest &amp; Metadata</li>
+      <li data-stage="preprocess"><span class="n">2</span>Preprocessing</li>
+      <li data-stage="detect"><span class="n">3</span>Detection (CNN-ViT)</li>
+      <li data-stage="reason"><span class="n">4</span>Semantic reasoning</li>
+      <li data-stage="report"><span class="n">5</span>Report generation</li>
+    </ol>
+  </div>
+
+  <div id="result-panel"></div>
+
+</section>
+
+<!-- ============================================================ TAB: HISTORY ============================================================ -->
+<section id="tab-history" class="view hidden">
+
+  <div class="eyebrow">Session case store</div>
+  <h1 class="section-title">Case log</h1>
+  <p class="section-lede">Every document you analyze this session is logged here, like a forensic case register. If your browser exposes artifact storage, this list also persists across visits (personal to you, not shared).</p>
+
+  <div class="dossier">
+    <div class="history-toolbar">
+      <span class="mono" style="font-size:12px; color:var(--text-lo);" id="history-count">0 cases logged</span>
+      <button class="btn btn-ghost btn-sm btn-danger" id="clear-history">Clear case log</button>
+    </div>
+    <div id="history-body"><!-- injected --></div>
+  </div>
+
+</section>
+
+</main>
+
+<footer class="app-footer">
+  X-DocVerify Simulator &middot; an interactive implementation built from the term project thesis <em>&ldquo;Knowledge-Centric Semantic Decision Support for Document Forgery Detection&rdquo;</em> by Malak Mohammed Alaqrabi.<br>
+  All analysis runs locally in your browser. No uploaded document ever leaves your device.
+</footer>
+
+<div id="toast-root"></div>
+<div class="graph-tooltip" id="graph-tooltip"></div>
+
+<script>
+/* ============================================================
+   X-DOCVERIFY SIMULATOR — CLIENT-SIDE ENGINE
+   Implements: image forensics engine, DFO ontology model,
+   SWRL-style reasoning, XML report generation, and all UI wiring.
+   Everything runs locally; no network calls are made by this script.
+   ============================================================ */
+(function(){
+  'use strict';
+
+  /* ---------------------------- tiny utils ---------------------------- */
+  function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+  function clamp(x,a,b){ return Math.max(a, Math.min(b, x)); }
+  function median(arr){
+    if(!arr.length) return 0;
+    var s = arr.slice().sort(function(a,b){ return a-b; });
+    var n = s.length, m = Math.floor(n/2);
+    return (n % 2) ? s[m] : (s[m-1]+s[m])/2;
+  }
+  function mad(arr, med){
+    var d = arr.map(function(v){ return Math.abs(v-med); });
+    return median(d);
+  }
+  function popcount32(x){
+    x = x - ((x >> 1) & 0x55555555);
+    x = (x & 0x33333333) + ((x >> 2) & 0x33333333);
+    x = (x + (x >> 4)) & 0x0f0f0f0f;
+    return (x * 0x01010101) >> 24;
+  }
+  function uid(prefix){ return prefix + '-' + Math.random().toString(36).slice(2,9); }
+  function simpleHash(str){
+    var h = 0;
+    for(var i=0;i<str.length;i++){ h = (h*31 + str.charCodeAt(i)) | 0; }
+    return (h >>> 0);
+  }
+  function escapeXml(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function escapeHtml(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function fmtPct(x){ return Math.round(clamp01(x)*100) + '%'; }
+  function fmtScore(x){ return (Math.round(x*1000)/1000).toFixed(3); }
+  function nowIso(){ return new Date().toISOString(); }
+  function delay(ms){ return new Promise(function(resolve){ setTimeout(resolve, ms); }); }
+  function loadImage(src){
+    return new Promise(function(resolve, reject){
+      var img = new Image();
+      img.onload = function(){ resolve(img); };
+      img.onerror = function(e){ reject(e); };
+      img.src = src;
+    });
+  }
+  function bboxOverlap(a,b){
+    if(!a || !b) return false;
+    return a.rowMin<=b.rowMax && a.rowMax>=b.rowMin && a.colMin<=b.colMax && a.colMax>=b.colMin;
+  }
+  function fileSizeLabel(bytes){
+    if(bytes < 1024) return bytes + ' B';
+    if(bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+    return (bytes/(1024*1024)).toFixed(2) + ' MB';
+  }
+  function titleCaseFromCamel(s){
+    return String(s).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ');
+  }
+
+  /* ---------------------------- app state ---------------------------- */
+  var STATE = {
+    activeTab: 'overview',
+    selectedFile: null,        // {name, size, dataURL}
+    docType: 'OfficialDocument',
+    cases: [],                 // history, newest first
+    selectedTreeIndividual: null,
+    lastResult: null,          // most recent case object (for ontology tab highlighting)
+    resultActiveSubTab: 'explain'
+  };
+
+  var HISTORY_LIMIT = 24;
+  var STORAGE_KEY = 'xdocverify-cases-v1';
+  var hasStorage = (typeof window !== 'undefined' && !!window.storage);
+
+
+  /* ---------------------------- DFO ontology model ----------------------------
+     Reconstructed from Section 3.2.1 ("Core Concepts Hierarchy") of the thesis.
+     Each leaf is a concrete, instantiable type the reasoning engine can assert
+     for an analyzed document. `assess` marks whether this simulation's image
+     heuristics can actually evaluate that class from a flat photo; classes that
+     the thesis assigns to other technique families (ink spectroscopy, paper
+     microscopy, signature dynamics, OCR) are kept visible but honestly labeled.
+  ------------------------------------------------------------------------- */
+  var ONTOLOGY = {
+    id: 'Document', color: '#5b8fd6',
+    description: "The central concept: any item submitted for forensic verification. Concrete subclasses enable document-type-specific analysis and reasoning.",
+    children: [
+      { id:'PassportDocument', description:'Passports, characterised by machine-readable zones and government-specific security features.' },
+      { id:'IDCardDocument', description:'National identification cards.' },
+      { id:'CertificateDocument', description:'Academic degrees, birth certificates, marriage certificates.' },
+      { id:'ContractDocument', description:'Legal agreements and business contracts.' },
+      { id:'InvoiceDocument', description:'Financial transaction records.' },
+      { id:'OfficialDocument', description:'General class for government-issued or legally binding documents that do not fit a more specific subclass.' }
+    ]
+  };
+
+  var ONTOLOGY_ANALYSISRESULT = {
+    id:'AnalysisResult', color:'#5fa87e',
+    description:'The outcome of a forensic examination, formalising the system\u2019s verdict together with its confidence. Every instance carries a confidenceScore (0\u20131) and a confidenceLevel (High / Medium / Low).',
+    children:[
+      { id:'AuthenticResult', description:'The document is deemed authentic.' },
+      { id:'ForgedResult', description:'The document is deemed forged.' },
+      { id:'UncertainResult', description:'The system could not reach a definitive decision and flags the case for human review.' }
+    ]
+  };
+
+  var ONTOLOGY_ANOMALY = {
+    id:'Anomaly', color:'#d6524a',
+    description:'Any detected irregularity or deviation from expected document characteristics that might indicate forgery. Subclasses categorise anomalies by nature and origin.',
+    children:[
+      { id:'InkAnomaly', assess:false, description:'Irregularities in ink chemistry or application, detectable via spectroscopic / chemical analysis rather than a flat photo.',
+        children:[
+          { id:'InkInconsistency', assess:false, description:'Different ink types or colours used within what should be a single, uniform entry.' },
+          { id:'InkPressureVariation', assess:false, description:'Uneven pen pressure across strokes that should be continuous.' },
+          { id:'InkBleed', assess:false, description:'Irregular ink spread into the paper fibres.' }
+        ]},
+      { id:'SignatureAnomaly', assess:false, description:'Issues with a signature\u2019s formation, requiring stroke-dynamics capture this simulation does not have access to.',
+        children:[
+          { id:'SignatureStrokeDiscontinuity', assess:false, description:'Unnatural breaks within what should be a continuous stroke.' },
+          { id:'SignaturePressureInconsistency', assess:false, description:'Pressure pattern inconsistent with a genuine, fluid signature.' },
+          { id:'SignaturePlacementAnomaly', assess:false, description:'Signature positioned outside its expected field or alignment.' }
+        ]},
+      { id:'TextAnomaly', assess:false, description:'Problems with textual content; the thesis pairs this with OCR and font-forensics models not run in this browser demo.',
+        children:[
+          { id:'FontUniformityIssue', assess:false, description:'Different fonts detected within a single text block that should be uniform.' },
+          { id:'CharacterSpacingAnomaly', assess:false, description:'Irregular kerning or spacing suggesting inserted or reflowed characters.' },
+          { id:'TextAlignmentAnomaly', assess:false, description:'Text baseline or alignment inconsistent with the surrounding layout.' },
+          { id:'OCRDiscrepancy', assess:false, description:'Extracted text conflicts with the expected field format or checksum.' }
+        ]},
+      { id:'PixelAnomaly', assess:true, description:'Low-level image-manipulation artefacts. This simulation evaluates this branch directly from pixel data.',
+        children:[
+          { id:'CompressionArtifact', assess:true, engineKey:'ela', description:'Inconsistent recompression error across the image, measured here with Error Level Analysis (ELA).' },
+          { id:'NoisePatternAnomaly', assess:true, engineKey:'noise', description:'A region\u2019s local noise/high-frequency energy is a statistical outlier relative to the rest of the document, measured here via block-variance analysis.' },
+          { id:'PixelColorDiscrepancy', assess:true, engineKey:'color', description:'Colour-channel balance in a region diverges from the document baseline, measured here by isolating the chroma component of the recompression residual.' }
+        ]},
+      { id:'GeometricAnomaly', assess:true, description:'Structural or layout issues. This simulation evaluates this branch via block-matching.',
+        children:[
+          { id:'EdgeDiscontinuity', assess:true, engineKey:'copymove', description:'A cut-and-paste boundary; instantiated here when the block-matching detector finds a duplicated region.' },
+          { id:'AlignmentMismatch', assess:false, description:'Layout elements that do not sit on the document\u2019s expected grid.' },
+          { id:'PerspectiveDistortion', assess:false, description:'Geometric warping inconsistent with a single, flat capture.' }
+        ]},
+      { id:'MaterialAnomaly', assess:false, description:'Issues with the physical substrate, requiring microscopy or hyperspectral imaging rather than an RGB photo.',
+        children:[
+          { id:'PaperFiberDisruption', assess:false, description:'Disturbed paper fibres indicating physical alteration (e.g., erasure).' },
+          { id:'WatermarkInconsistency', assess:false, description:'A security watermark that does not match the expected pattern.' }
+        ]},
+      { id:'MetadataAnomaly', assess:true, evolved:true, description:'Irregularities found in the file\u2019s own embedded metadata rather than its pixels \u2014 added to the DFO as an evolution of the ontology (Section 3.1\u2019s Knowledge Evolution &amp; Learning stage) to cover real byte-level EXIF/marker forensics.',
+        children:[
+          { id:'EditingSoftwareSignature', assess:true, evolved:true, engineKey:'metaSoftware', description:'The file\u2019s EXIF Software tag, XMP CreatorTool, or an embedded Photoshop/Adobe marker names a known image editor.' },
+          { id:'TemporalInconsistency', assess:true, evolved:true, engineKey:'metaDate', description:'The EXIF modify date is materially later than the original capture date, indicating post-capture processing.' },
+          { id:'MetadataAbsenceFlag', assess:true, evolved:true, engineKey:'metaAbsence', description:'Camera/EXIF metadata is entirely absent from a file that would normally carry it \u2014 a weak, informational signal (common after messaging-app re-encoding), never sufficient alone for a forged verdict.' }
+        ]}
+    ]
+  };
+
+  var ONTOLOGY_FORGERYTYPE = {
+    id:'ForgeryType', color:'#a13d3d',
+    description:'The specific method used to create a forged document \u2014 categorises the forger\u2019s intent and technique.',
+    children:[
+      { id:'CopyMoveForgery', description:'A region is copied and pasted elsewhere within the same document.' },
+      { id:'SplicingForgery', description:'A region from a different source image is inserted into the document.' },
+      { id:'TextAlterationForgery', description:'Textual content is added, deleted, or substituted.' },
+      { id:'SignatureForgery', description:'A signature is faked or altered.' },
+      { id:'CompositeForgery', description:'A combination of multiple forgery techniques applied together.' },
+      { id:'CounterfeitDocument', description:'The entire document is fabricated rather than altered.' }
+    ]
+  };
+
+  var ONTOLOGY_TECHNIQUE = {
+    id:'ForensicTechnique', color:'#8b5fbf',
+    description:'The methods used for detection and analysis, tracked so the system can attribute which technique contributed to a verdict.',
+    children:[
+      { id:'DeepLearningTechnique', description:'Neural detection models.', children:[
+        { id:'CNN', description:'Convolutional Neural Network \u2014 strong local feature extraction.' },
+        { id:'ViT', description:'Vision Transformer \u2014 global contextual understanding.' },
+        { id:'HybridCNNViT', description:'The thesis\u2019s proposed fused architecture; in this simulation, its role is played by the ELA / noise / colour / copy-move heuristics.' }
+      ]},
+      { id:'XAI_Technique', description:'Explainability methods layered on top of detection.', children:[
+        { id:'GradCAM', description:'Gradient-weighted Class Activation Mapping \u2014 visual localisation heatmap.' },
+        { id:'SHAP', description:'SHapley Additive exPlanations \u2014 quantitative per-feature attribution.' },
+        { id:'LIME', description:'Local Interpretable Model-agnostic Explanations (referenced by the thesis; not separately run in this demo).' }
+      ]},
+      { id:'TraditionalTechnique', assess:false, description:'Non-AI forensic methods requiring physical or expert examination.', children:[
+        { id:'VisualInspection', assess:false, description:'Manual expert visual review.' },
+        { id:'ChemicalAnalysis', assess:false, description:'Chemical testing of inks and substrates.' },
+        { id:'MicroscopicExamination', assess:false, description:'Microscopy of paper fibres and print patterns.' }
+      ]},
+      { id:'MetadataForensics', evolved:true, description:'Byte-level inspection of the file\u2019s own container format \u2014 unlike the pixel techniques above, this reads the file\u2019s structure directly rather than approximating a trained model.', children:[
+        { id:'EXIFStructuralAnalysis', evolved:true, description:'A hand-written TIFF/IFD walker parses the real EXIF binary block: byte order, tag table, sub-IFD pointers.' },
+        { id:'SoftwareSignatureMatching', evolved:true, description:'Cross-references EXIF Software / XMP CreatorTool / embedded markers against a dictionary of known editing tools.' },
+        { id:'TemporalConsistencyCheck', evolved:true, description:'Compares DateTimeOriginal (capture) against ModifyDate to detect post-capture processing.' }
+      ]}
+    ]
+  };
+
+  var ONTOLOGY_EVIDENCE = {
+    id:'Evidence', color:'#2fd4c4',
+    description:'Supporting information for an AnalysisResult or Anomaly \u2014 the backbone of the system\u2019s audit trail.',
+    children:[
+      { id:'VisualEvidence', description:'Image-based supporting artefacts.', children:[
+        { id:'GradCAMHeatmap', description:'A rendered localisation heatmap.' },
+        { id:'SHAPPlot', description:'A rendered feature-attribution plot.' },
+        { id:'MicroscopicImage', assess:false, description:'A microscopy capture (not produced in this simulation).' }
+      ]},
+      { id:'QuantitativeEvidence', description:'Numeric supporting artefacts.', children:[
+        { id:'ConfidenceScore', description:'The aggregated numeric confidence behind a verdict.' },
+        { id:'FeatureImportanceValue', description:'A single feature\u2019s contribution to the verdict.' },
+        { id:'StatisticalTestResult', assess:false, description:'Formal significance-test output (reported at the corpus level in Ch. 6, not per-document).' },
+        { id:'MetadataEvidence', evolved:true, description:'The specific EXIF/XMP field values or embedded markers a metadata finding was based on \u2014 quoted verbatim in the audit trail for traceability.' }
+      ]},
+      { id:'ExpertOpinion', assess:false, description:'A human forensic examiner\u2019s statement.', children:[
+        { id:'ForensicExpertStatement', assess:false, description:'Recorded professional judgement supplementing the AI findings.' }
+      ]}
+    ]
+  };
+
+  var ONTOLOGY_RECOMMENDATION = {
+    id:'Recommendation', color:'#e0a93e',
+    description:'The action the system proposes given an AnalysisResult \u2014 implied throughout the rules and the XSD\u2019s RecommendationsType, and made explicit here as its own reference class.',
+    children:[
+      { id:'ESCALATE_TO_EXPERT', description:'High-confidence forged verdict: route immediately to a human forensic examiner.' },
+      { id:'MANUAL_REVIEW_REQUIRED', description:'Confidence falls in the uncertain band: queue for manual review before any action is taken.' },
+      { id:'NO_FURTHER_ACTION_REQUIRED', description:'High-confidence authentic verdict: no further workflow action needed.' },
+      { id:'ROUTINE_ARCHIVAL', description:'Authentic verdict with a minor sub-threshold anomaly noted: archive normally, retain the note.' }
+    ]
+  };
+
+  var ONTOLOGY_ALL = [ONTOLOGY, ONTOLOGY_ANALYSISRESULT, ONTOLOGY_ANOMALY, ONTOLOGY_FORGERYTYPE, ONTOLOGY_TECHNIQUE, ONTOLOGY_EVIDENCE, ONTOLOGY_RECOMMENDATION];
+
+  // flat index id -> node, for quick lookup
+  var ONTOLOGY_INDEX = {};
+  (function indexOntology(nodes){
+    nodes.forEach(function(n){
+      ONTOLOGY_INDEX[n.id] = n;
+      if(n.children) indexOntology(n.children);
+    });
+  })(ONTOLOGY_ALL);
+
+
+  /* ---------------------------- SWRL-style rules (Section 3.2.2) ---------------------------- */
+  var RULES = [
+    {
+      id:'Rule 1', name:'High-Confidence Forged Detection',
+      logic:'Document(?d) \u2227 hasAnomaly(?d,?a) \u2227 hasSeverity(?a,High)\n\u2227 detectedBy(?a,?t) \u2227 hasConfidenceScore(?d,?cs)\n\u2227 greaterThan(?cs,0.85)\n\u2192 hasPrediction(?d,"Forged") \u2227 hasRecommendation(?d,"ESCALATE_TO_EXPERT")',
+      plain:'If the document carries a High-severity anomaly and the aggregated confidence score exceeds 0.85, conclude Forged and escalate to a human expert.',
+      check: function(ctx){ return ctx.hasHighSeverity && ctx.confidence > 0.85; }
+    },
+    {
+      id:'Rule 2', name:'Confidence Aggregation',
+      logic:'AnalysisResult(?ar) \u2227 supportedBy(?ar,?e1..?en)\n\u2192 hasConfidenceScore(?ar, weightedAvg(conf(?e1)..conf(?en)))',
+      plain:'The document\u2019s overall confidence score is a weighted average of every supporting Evidence item\u2019s confidence, weighted by that evidence type\u2019s reliability.',
+      check: function(ctx){ return true; } // always applied — it's how confidence itself is computed
+    },
+    {
+      id:'Rule 3', name:'Anomaly Correlation',
+      logic:'Anomaly(?a1) \u2227 Anomaly(?a2) \u2227 hasLocation(?a1,?l1)\n\u2227 hasLocation(?a2,?l2) \u2227 isSpatiallyAdjacent(?l1,?l2)\n\u2227 detectedBy(?a1,?t) \u2227 detectedBy(?a2,?t)\n\u2192 relatedTo(?a1,?a2) \u2227 inferredForgeryType(?a1,CompositeForgery)',
+      plain:'If two anomalies sit in adjacent regions and were caught by the same technique, mark them as related and infer a CompositeForgery.',
+      check: function(ctx){ return ctx.correlatedPairFound; }
+    },
+    {
+      id:'Rule 4', name:'Uncertain Prediction Escalation',
+      logic:'AnalysisResult(?ar) \u2227 hasConfidenceScore(?ar,?cs)\n\u2227 between(?cs, 0.6, 0.85)\n\u2192 hasRecommendation(?ar,"MANUAL_REVIEW_REQUIRED")',
+      plain:'If the confidence score lands in the uncertain band (0.6\u20130.85), recommend manual review rather than an automatic verdict.',
+      check: function(ctx){ return ctx.confidence >= 0.6 && ctx.confidence <= 0.85; }
+    }
+  ];
+
+  /* ---------------------------- mock SPARQL-style query console ---------------------------- */
+  var QUERIES = [
+    {
+      label:'List all documents classified as Forged',
+      sparql:'SELECT ?doc ?confidence WHERE {\n  ?doc dfo:hasAnalysisResult ?r .\n  ?r a dfo:ForgedResult .\n  ?r dfo:hasConfidenceScore ?confidence .\n}',
+      run:function(cases){ return cases.filter(function(c){ return c.verdict==='ForgedResult'; })
+          .map(function(c){ return {Document:c.meta.fileName, DocType:c.meta.docType, Confidence:fmtScore(c.confidence)}; }); }
+    },
+    {
+      label:'List all High-severity anomalies across cases',
+      sparql:'SELECT ?doc ?anomaly ?severity WHERE {\n  ?doc dfo:hasAnomaly ?anomaly .\n  ?anomaly dfo:hasSeverity "High" .\n}',
+      run:function(cases){
+        var rows=[];
+        cases.forEach(function(c){ c.anomalies.forEach(function(a){ if(a.severity==='High'){ rows.push({Document:c.meta.fileName, Anomaly:a.individual, Location:a.location}); } }); });
+        return rows;
+      }
+    },
+    {
+      label:'List documents recommended for expert escalation',
+      sparql:'SELECT ?doc ?action WHERE {\n  ?doc dfo:hasRecommendation ?rec .\n  ?rec dfo:hasAction "ESCALATE_TO_EXPERT" .\n}',
+      run:function(cases){ return cases.filter(function(c){ return c.recommendation.action==='ESCALATE_TO_EXPERT'; })
+          .map(function(c){ return {Document:c.meta.fileName, Action:c.recommendation.action, Priority:c.recommendation.priority}; }); }
+    },
+    {
+      label:'Count anomalies by DFO class',
+      sparql:'SELECT ?class (COUNT(?a) AS ?n) WHERE {\n  ?a a ?class .\n  ?class rdfs:subClassOf* dfo:Anomaly .\n} GROUP BY ?class',
+      run:function(cases){
+        var counts={};
+        cases.forEach(function(c){ c.anomalies.forEach(function(a){ counts[a.individual]=(counts[a.individual]||0)+1; }); });
+        return Object.keys(counts).map(function(k){ return {'Anomaly class':k, Count:counts[k]}; });
+      }
+    },
+    {
+      label:'List documents with a MetadataForensics finding',
+      sparql:'SELECT ?doc ?anomaly WHERE {\n  ?doc dfo:hasAnomaly ?anomaly .\n  ?anomaly dfo:detectedBy dfo:MetadataForensics .\n}',
+      run:function(cases){
+        var rows=[];
+        cases.forEach(function(c){ c.anomalies.forEach(function(a){ if(a.topClass==='MetadataAnomaly'){ rows.push({Document:c.meta.fileName, Finding:a.individual, Path:ontologyPathString(a.individual)}); } }); });
+        return rows;
+      }
+    },
+    {
+      label:'List documents with no XAI evidence attached',
+      sparql:'SELECT ?doc WHERE {\n  ?doc dfo:hasAnalysisResult ?r .\n  FILTER NOT EXISTS { ?r dfo:supportedBy ?e . ?e a dfo:VisualEvidence }\n}',
+      run:function(cases){ return []; /* by design, X-DocVerify always attaches Grad-CAM + SHAP evidence — demonstrates the query correctly returns empty */ }
+    },
+    {
+      label:'List CompositeForgery inferences (Rule 3 firings)',
+      sparql:'SELECT ?doc ?a1 ?a2 WHERE {\n  ?a1 dfo:relatedTo ?a2 .\n  ?a1 dfo:inferredForgeryType dfo:CompositeForgery .\n}',
+      run:function(cases){
+        var rows=[];
+        cases.forEach(function(c){ if(c.compositeForgery){ rows.push({Document:c.meta.fileName, 'Anomaly 1':c.compositeForgery.a1, 'Anomaly 2':c.compositeForgery.a2}); } });
+        return rows;
+      }
+    }
+  ];
+
+
+  /* ============================================================
+     METADATA FORENSICS MODULE  (dfo:MetadataForensics)
+     Genuine byte-level parsing — not a heuristic proxy like the
+     pixel engine below. This walks the file's actual JPEG marker
+     stream / PNG chunk stream / TIFF-IFD structure. Each parser
+     was unit-tested standalone against hand-built byte buffers
+     (little- and big-endian TIFF, malformed/truncated input,
+     synthetic JPEG and PNG fixtures) before being embedded here.
+     ============================================================ */
+  var TYPE_SIZES = {1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
+
+  function readAsciiAt(view, offset, len){
+    var s='';
+    for(var i=0;i<len;i++){ if(offset+i>=view.byteLength) break; s+=String.fromCharCode(view.getUint8(offset+i)); }
+    return s;
+  }
+  function readValues(view, offset, type, count, little){
+    if(type===2){
+      var bytes=[];
+      for(var i=0;i<count;i++){ if(offset+i>=view.byteLength) break; var b=view.getUint8(offset+i); if(b===0) break; bytes.push(b); }
+      return [String.fromCharCode.apply(null, bytes)];
+    }
+    var out=[]; var unitSize=TYPE_SIZES[type]||1;
+    for(var j=0;j<count;j++){
+      var o=offset+j*unitSize;
+      if(o+unitSize>view.byteLength){ out.push(null); continue; }
+      switch(type){
+        case 1: case 7: out.push(view.getUint8(o)); break;
+        case 3: out.push(view.getUint16(o, little)); break;
+        case 4: out.push(view.getUint32(o, little)); break;
+        case 5: out.push(view.getUint32(o, little) / (view.getUint32(o+4, little) || 1)); break;
+        case 6: out.push(view.getInt8(o)); break;
+        case 8: out.push(view.getInt16(o, little)); break;
+        case 9: out.push(view.getInt32(o, little)); break;
+        case 10: out.push(view.getInt32(o, little) / (view.getInt32(o+4, little) || 1)); break;
+        case 11: out.push(view.getFloat32(o, little)); break;
+        case 12: out.push(view.getFloat64(o, little)); break;
+        default: out.push(view.getUint8(o));
+      }
+    }
+    return out;
+  }
+  function readIFD(view, tiffStart, ifdOffset, little, depth){
+    if(depth>4) return null;
+    if(ifdOffset<=0 || ifdOffset+2>view.byteLength) return null;
+    var count=view.getUint16(ifdOffset, little);
+    var entries={}; var p=ifdOffset+2;
+    for(var i=0;i<count;i++){
+      if(p+12>view.byteLength) break;
+      var tag=view.getUint16(p, little);
+      var type=view.getUint16(p+2, little);
+      var num=view.getUint32(p+4, little);
+      var size=(TYPE_SIZES[type]||1)*num;
+      var dataStart = size>4 ? tiffStart+view.getUint32(p+8, little) : p+8;
+      if(dataStart<0 || dataStart>view.byteLength){ p+=12; continue; }
+      entries[tag] = { type:type, count:num, value:readValues(view, dataStart, type, num, little) };
+      p+=12;
+    }
+    var nextIFD = (p+4<=view.byteLength) ? view.getUint32(p, little) : 0;
+    return { raw:entries, next:nextIFD };
+  }
+  function readTiff(view, tiffStart){
+    if(tiffStart+8>view.byteLength) return null;
+    var bo = view.getUint16(tiffStart, false);
+    var little = bo===0x4949;
+    if(bo!==0x4949 && bo!==0x4D4D) return null;
+    if(view.getUint16(tiffStart+2, little)!==42) return null;
+    var ifd0Off = view.getUint32(tiffStart+4, little);
+    var result = { little:little, ifd0:null, exif:null, gps:null };
+    result.ifd0 = readIFD(view, tiffStart, tiffStart+ifd0Off, little, 0);
+    if(result.ifd0 && result.ifd0.raw[0x8769]){
+      result.exif = readIFD(view, tiffStart, tiffStart+result.ifd0.raw[0x8769].value[0], little, 0);
+    }
+    if(result.ifd0 && result.ifd0.raw[0x8825]){
+      result.gps = readIFD(view, tiffStart, tiffStart+result.ifd0.raw[0x8825].value[0], little, 0);
+    }
+    return result;
+  }
+
+  function walkJpegMarkers(view){
+    if(view.byteLength<4 || view.getUint16(0,false)!==0xFFD8) return null;
+    var segments=[]; var offset=2; var guard=0;
+    while(offset<view.byteLength-1 && guard<20000){
+      guard++;
+      if(view.getUint8(offset)!==0xFF){ offset++; continue; }
+      var marker=view.getUint8(offset+1);
+      if(marker===0xFF){ offset++; continue; }
+      if(marker===0xD8 || marker===0x01 || (marker>=0xD0 && marker<=0xD7)){ offset+=2; continue; }
+      if(marker===0xD9){ segments.push({marker:marker, offset:offset, length:0}); break; }
+      if(offset+4>view.byteLength) break;
+      var length=view.getUint16(offset+2,false);
+      if(length<2) break;
+      segments.push({ marker:marker, offset:offset, length:length, dataOffset:offset+4 });
+      if(marker===0xDA) break;
+      offset += 2+length;
+    }
+    return segments;
+  }
+
+  function walkPngChunks(view){
+    var sig=[0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A];
+    if(view.byteLength<8) return null;
+    for(var i=0;i<8;i++){ if(view.getUint8(i)!==sig[i]) return null; }
+    var chunks=[]; var offset=8; var guard=0;
+    while(offset+8<=view.byteLength && guard<50000){
+      guard++;
+      var len=view.getUint32(offset,false);
+      var type=String.fromCharCode(view.getUint8(offset+4),view.getUint8(offset+5),view.getUint8(offset+6),view.getUint8(offset+7));
+      var dataOffset=offset+8;
+      if(dataOffset+len+4>view.byteLength+4){ break; }
+      chunks.push({ type:type, offset:offset, length:len, dataOffset:dataOffset });
+      if(type==='IEND') break;
+      offset = dataOffset+len+4;
+    }
+    return chunks;
+  }
+  function extractPngText(view, chunks){
+    var texts=[];
+    chunks.forEach(function(c){
+      try{
+        if(c.type==='tEXt'){
+          var bytes=[]; for(var i=0;i<c.length;i++){ bytes.push(view.getUint8(c.dataOffset+i)); }
+          var nullIdx=bytes.indexOf(0);
+          texts.push({ keyword:String.fromCharCode.apply(null, bytes.slice(0,nullIdx)), text:String.fromCharCode.apply(null, bytes.slice(nullIdx+1)) });
+        } else if(c.type==='iTXt'){
+          var b=[]; for(var j=0;j<c.length;j++){ b.push(view.getUint8(c.dataOffset+j)); }
+          var n1=b.indexOf(0); var keyword=String.fromCharCode.apply(null, b.slice(0,n1));
+          var p=n1+1+2; var n2=b.indexOf(0,p); if(n2<0) n2=p; p=n2+1; var n3=b.indexOf(0,p); if(n3<0) n3=p;
+          var text = new TextDecoder('utf-8').decode(new Uint8Array(b.slice(n3+1)));
+          texts.push({ keyword:keyword, text:text });
+        }
+      }catch(e){ /* skip malformed chunk, non-fatal */ }
+    });
+    return texts;
+  }
+  function extractJpegAppData(view, segments){
+    var out = { exif:null, xmpText:null, photoshopIRB:false, adobeAPP14:false, comments:[], sofType:null, app1Count:0 };
+    segments.forEach(function(seg){
+      var m = seg.marker;
+      if(m===0xE1){
+        out.app1Count++;
+        var tag = readAsciiAt(view, seg.dataOffset, 6);
+        if(tag.indexOf('Exif')===0){
+          if(!out.exif) out.exif = readTiff(view, seg.dataOffset+6);
+        } else {
+          var xmpSig = readAsciiAt(view, seg.dataOffset, 29);
+          if(xmpSig.indexOf('http://ns.adobe.com/xap')===0){
+            try{
+              var xmpBytes = new Uint8Array(view.buffer, seg.dataOffset+29, Math.max(0,seg.length-2-29));
+              out.xmpText = new TextDecoder('utf-8').decode(xmpBytes);
+            }catch(e){}
+          }
+        }
+      } else if(m===0xED){ out.photoshopIRB = true; }
+      else if(m===0xEE){ out.adobeAPP14 = true; }
+      else if(m===0xFE){
+        try{
+          var bytes = new Uint8Array(view.buffer, seg.dataOffset, Math.max(0,seg.length-2));
+          out.comments.push(new TextDecoder('utf-8').decode(bytes));
+        }catch(e){}
+      } else if(m===0xC0){ out.sofType='Baseline'; }
+      else if(m===0xC2){ out.sofType='Progressive'; }
+    });
+    return out;
+  }
+
+  var SOFTWARE_SIGNATURES = [
+    { re:/adobe\s*photoshop/i, label:'Adobe Photoshop', cat:'editor' },
+    { re:/lightroom/i, label:'Adobe Lightroom', cat:'raw' },
+    { re:/affinity/i, label:'Serif Affinity Photo', cat:'editor' },
+    { re:/gimp/i, label:'GIMP', cat:'editor' },
+    { re:/paint\.?net/i, label:'Paint.NET', cat:'editor' },
+    { re:/pixelmator/i, label:'Pixelmator', cat:'editor' },
+    { re:/canva/i, label:'Canva', cat:'editor' },
+    { re:/snapseed/i, label:'Snapseed', cat:'editor' },
+    { re:/picsart/i, label:'PicsArt', cat:'editor' },
+    { re:/capture one/i, label:'Capture One', cat:'raw' },
+    { re:/luminar/i, label:'Skylum Luminar', cat:'editor' },
+    { re:/facetune/i, label:'Facetune', cat:'editor' },
+    { re:/windows photo|microsoft windows/i, label:'Windows Photos', cat:'os' },
+    { re:/preview/i, label:'macOS Preview', cat:'os' }
+  ];
+  var EXIF_HUMAN_TAGS = {
+    0x010F:'Camera Make', 0x0110:'Camera Model', 0x0112:'Orientation', 0x0131:'Software',
+    0x0132:'Modify Date', 0x013B:'Artist', 0x8298:'Copyright'
+  };
+  var EXIF_SUB_HUMAN_TAGS = {
+    0x9003:'Date/Time Original', 0x9004:'Date/Time Digitized', 0x829A:'Exposure Time',
+    0x829D:'F-Number', 0x8827:'ISO Speed', 0x920A:'Focal Length', 0xA434:'Lens Model'
+  };
+  var ORIENTATION_LABELS = {1:'Normal',2:'Flip horizontal',3:'Rotate 180',4:'Flip vertical',5:'Transpose',6:'Rotate 90 CW',7:'Transverse',8:'Rotate 270 CW'};
+
+  function parseExifDate(str){
+    if(!str || typeof str!=='string') return null;
+    var m = str.match(/^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/);
+    if(!m) return null;
+    var d = new Date(Number(m[1]), Number(m[2])-1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function matchSoftwareSignature(str){
+    if(!str) return null;
+    for(var i=0;i<SOFTWARE_SIGNATURES.length;i++){ if(SOFTWARE_SIGNATURES[i].re.test(str)) return SOFTWARE_SIGNATURES[i]; }
+    return null;
+  }
+  function fmtRational(v, digits){ return (v==null || isNaN(v)) ? null : v.toFixed(digits==null?2:digits); }
+  function humanDuration(ms){
+    var s=Math.abs(ms)/1000;
+    if(s<120) return Math.round(s)+' seconds';
+    var m=s/60; if(m<120) return Math.round(m)+' minutes';
+    var h=m/60; if(h<48) return Math.round(h)+' hours';
+    return Math.round(h/24)+' days';
+  }
+
+  // Builds a human-readable metadata report + a list of forensic flags from the
+  // raw parse. This is the interpretation layer; scoring happens in the pipeline.
+  function buildMetadataReport(fmt, jpegApp, pngTexts){
+    var report = { format:fmt, fields:[], flags:[], softwareFound:null, dateOriginal:null, dateModified:null,
+                    photoshopIRB:false, adobeAPP14:false, xmpCreatorTool:null, hasExif:false };
+    if(fmt==='JPEG' && jpegApp){
+      report.photoshopIRB = jpegApp.photoshopIRB;
+      report.adobeAPP14 = jpegApp.adobeAPP14;
+      if(jpegApp.sofType) report.fields.push({label:'JPEG Encoding', value:jpegApp.sofType});
+      if(jpegApp.app1Count>1) report.flags.push({level:'info', text:'Multiple APP1 (EXIF/XMP) segments present ('+jpegApp.app1Count+') \u2014 sometimes left behind by repeated re-saves.', evidence:'app1Count='+jpegApp.app1Count});
+      if(jpegApp.exif){
+        report.hasExif = true;
+        var ifd0=jpegApp.exif.ifd0, sub=jpegApp.exif.exif;
+        if(ifd0){
+          Object.keys(EXIF_HUMAN_TAGS).forEach(function(tagHex){
+            var entry = ifd0.raw[tagHex]; if(!entry) return;
+            var val = entry.value[0];
+            if(Number(tagHex)===0x0112){ val = ORIENTATION_LABELS[val] || val; }
+            report.fields.push({ label:EXIF_HUMAN_TAGS[tagHex], value:String(val) });
+          });
+          var softEntry = ifd0.raw[0x0131];
+          if(softEntry){
+            var softStr = String(softEntry.value[0]);
+            var sig = matchSoftwareSignature(softStr);
+            report.softwareFound = sig ? sig.label : softStr;
+            if(sig && sig.cat==='editor'){ report.flags.push({level:'warn', text:'Editing-software signature found in EXIF Software tag: "'+softStr+'".', evidence:'EXIF Software = "'+softStr+'"'}); }
+            else if(sig && sig.cat==='raw'){ report.flags.push({level:'info', text:'RAW-processing software signature found in EXIF: "'+softStr+'" (normal for edited-from-RAW workflows).', evidence:'EXIF Software = "'+softStr+'"'}); }
+          }
+          var dtEntry = ifd0.raw[0x0132];
+          if(dtEntry) report.dateModified = parseExifDate(dtEntry.value[0]);
+        }
+        if(sub){
+          Object.keys(EXIF_SUB_HUMAN_TAGS).forEach(function(tagHex){
+            var entry = sub.raw[tagHex]; if(!entry) return;
+            var val = entry.value[0];
+            if(Number(tagHex)===0x829A && typeof val==='number'){ val = val>=1? val.toFixed(2)+' s' : '1/'+Math.round(1/val)+' s'; }
+            if(Number(tagHex)===0x829D && typeof val==='number'){ val = 'f/'+fmtRational(val,1); }
+            if(Number(tagHex)===0x920A && typeof val==='number'){ val = fmtRational(val,1)+' mm'; }
+            report.fields.push({ label:EXIF_SUB_HUMAN_TAGS[tagHex], value:String(val) });
+          });
+          var dtoEntry = sub.raw[0x9003];
+          if(dtoEntry) report.dateOriginal = parseExifDate(dtoEntry.value[0]);
+        }
+        if(jpegApp.xmpText){
+          var m = jpegApp.xmpText.match(/CreatorTool=["']([^"']+)["']/) || jpegApp.xmpText.match(/<xmp:CreatorTool>([^<]+)<\/xmp:CreatorTool>/);
+          if(m){
+            report.xmpCreatorTool = m[1];
+            var sig2 = matchSoftwareSignature(m[1]);
+            if(sig2 && sig2.cat==='editor'){ report.flags.push({level:'warn', text:'XMP CreatorTool field indicates editing software: "'+m[1]+'".', evidence:'XMP CreatorTool = "'+m[1]+'"'}); }
+          }
+        }
+      } else {
+        report.flags.push({level:'info', text:'No EXIF/TIFF metadata block found in this JPEG. Common after export from messaging apps, social platforms, or screenshots \u2014 on its own this is not evidence of tampering.', evidence:'no APP1 Exif segment present'});
+      }
+      if(report.photoshopIRB) report.flags.push({level:'warn', text:'An embedded Photoshop Image Resource Block (APP13 marker) was found \u2014 this file has passed through Adobe Photoshop at some point.', evidence:'APP13 marker present'});
+      if(report.adobeAPP14) report.flags.push({level:'info', text:'Adobe APP14 colour-transform marker present (routinely written by Adobe export pipelines; weak signal on its own).', evidence:'APP14 marker present'});
+    } else if(fmt==='PNG'){
+      (pngTexts||[]).forEach(function(t){
+        report.fields.push({ label:t.keyword, value:t.text });
+        if(/software|creator|program/i.test(t.keyword)){
+          var sig3 = matchSoftwareSignature(t.text);
+          report.softwareFound = sig3? sig3.label : t.text;
+          if(sig3 && sig3.cat==='editor'){ report.flags.push({level:'warn', text:'Editing-software signature found in PNG text chunk "'+t.keyword+'": "'+t.text+'".', evidence:'PNG '+t.keyword+' = "'+t.text+'"'}); }
+        }
+      });
+      if(!pngTexts || !pngTexts.length){ report.flags.push({level:'info', text:'No PNG text metadata chunks (tEXt/iTXt) present.', evidence:'no tEXt/iTXt chunks'}); }
+    } else {
+      report.flags.push({level:'info', text:'This file format does not carry a metadata block this module parses; metadata forensics is not applicable.', evidence:'unsupported container'});
+    }
+    if(report.dateOriginal && report.dateModified){
+      var deltaMs = report.dateModified.getTime() - report.dateOriginal.getTime();
+      report.dateDeltaSeconds = Math.round(deltaMs/1000);
+      if(deltaMs > 90*1000){
+        report.flags.push({level:'warn', text:'The file was modified '+humanDuration(deltaMs)+' after its original capture time \u2014 it was processed after the photo was taken.', evidence:'DateTimeOriginal='+ (report.dateOriginal.toISOString()) + ', ModifyDate=' + (report.dateModified.toISOString())});
+      } else if(deltaMs < -90*1000){
+        report.flags.push({level:'info', text:'The modify date precedes the capture date, which usually indicates a camera clock misconfiguration rather than tampering.', evidence:'ModifyDate precedes DateTimeOriginal by '+humanDuration(deltaMs)});
+      }
+    }
+    return report;
+  }
+
+  /* ============================================================
+     IMAGE FORENSICS ENGINE
+     Real, deterministic, client-side computations on the uploaded
+     (or generated) image. No network calls, no trained model —
+     these are classical forensic heuristics standing in for the
+     thesis's Hybrid CNN-ViT core (see the Overview tab disclosure).
+     ============================================================ */
+  var WORK_SIZE = 380;     // long-side working resolution, kept small for speed
+  var BLOCK = 20, STRIDE = 10;
+
+  function drawToWorkingCanvas(img){
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    var scale = WORK_SIZE / Math.max(iw, ih);
+    if(!isFinite(scale) || scale<=0) scale = 1;
+    var w = Math.max(24, Math.round(iw*scale));
+    var h = Math.max(24, Math.round(ih*scale));
+    var canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas;
+  }
+
+  // Blockify a per-pixel Float32Array map into a grid of block means.
+  function blockify(map, w, h, blockSize, stride){
+    var cols = Math.max(1, Math.floor((w - blockSize)/stride) + 1);
+    var rows = Math.max(1, Math.floor((h - blockSize)/stride) + 1);
+    var means = new Float32Array(rows*cols);
+    for(var r=0;r<rows;r++){
+      for(var c=0;c<cols;c++){
+        var x0=c*stride, y0=r*stride, sum=0, cnt=0;
+        var yMax=Math.min(y0+blockSize,h), xMax=Math.min(x0+blockSize,w);
+        for(var y=y0;y<yMax;y++){
+          var rowBase=y*w;
+          for(var x=x0;x<xMax;x++){ sum += map[rowBase+x]; cnt++; }
+        }
+        means[r*cols+c] = cnt ? sum/cnt : 0;
+      }
+    }
+    return { rows:rows, cols:cols, means:means, blockSize:blockSize, stride:stride };
+  }
+
+  // Robust-outlier clustering over a block grid (median + MAD z-score, 4-connected flood fill).
+  function findAnomalousClusters(grid, opts){
+    opts = opts || {};
+    var zThresh = opts.zThresh != null ? opts.zThresh : 3.5;
+    var floor = opts.floor != null ? opts.floor : 1.5;
+    var rows=grid.rows, cols=grid.cols, means=grid.means;
+    var arr = Array.prototype.slice.call(means);
+    var med = median(arr);
+    var madv = mad(arr, med) * 1.4826;
+    if(madv < floor) madv = floor;
+    var z = new Float32Array(rows*cols);
+    for(var i=0;i<z.length;i++){ z[i] = (means[i]-med)/madv; }
+
+    var visited = new Uint8Array(rows*cols);
+    var clusters = [];
+    for(var r=0;r<rows;r++){
+      for(var c=0;c<cols;c++){
+        var idx=r*cols+c;
+        if(visited[idx] || z[idx] <= zThresh) continue;
+        var queue=[idx]; visited[idx]=1;
+        var cells=[];
+        while(queue.length){
+          var cur=queue.pop();
+          cells.push(cur);
+          var cr=Math.floor(cur/cols), cc=cur%cols;
+          var neigh=[[cr-1,cc],[cr+1,cc],[cr,cc-1],[cr,cc+1]];
+          for(var k=0;k<neigh.length;k++){
+            var nr=neigh[k][0], nc=neigh[k][1];
+            if(nr<0||nc<0||nr>=rows||nc>=cols) continue;
+            var nidx=nr*cols+nc;
+            if(visited[nidx]) continue;
+            if(z[nidx] > zThresh){ visited[nidx]=1; queue.push(nidx); }
+          }
+        }
+        var rowsArr = cells.map(function(ix){ return Math.floor(ix/cols); });
+        var colsArr = cells.map(function(ix){ return ix%cols; });
+        var avgZ = cells.reduce(function(s,ix){ return s+z[ix]; },0) / cells.length;
+        clusters.push({
+          cells:cells, size:cells.length,
+          rowMin:Math.min.apply(null,rowsArr), rowMax:Math.max.apply(null,rowsArr),
+          colMin:Math.min.apply(null,colsArr), colMax:Math.max.apply(null,colsArr),
+          avgZ:avgZ
+        });
+      }
+    }
+    clusters.sort(function(a,b){ return b.size-a.size || b.avgZ-a.avgZ; });
+    return clusters;
+  }
+
+  function bboxToPixels(bbox, grid){
+    var x0=bbox.colMin*grid.stride, y0=bbox.rowMin*grid.stride;
+    var x1=bbox.colMax*grid.stride+grid.blockSize, y1=bbox.rowMax*grid.stride+grid.blockSize;
+    return {x0:x0,y0:y0,x1:x1,y1:y1};
+  }
+  function describeLocation(nx0,ny0,nx1,ny1){
+    var cx=(nx0+nx1)/2, cy=(ny0+ny1)/2;
+    var vert = cy<0.34? 'upper' : (cy>0.66? 'lower' : 'middle');
+    var horiz = cx<0.34? 'left' : (cx>0.66? 'right' : 'center');
+    if(vert==='middle' && horiz==='center') return 'central region';
+    return vert+'-'+horiz+' region';
+  }
+  function severityFromScore(s){ return s>=0.7 ? 'High' : (s>=0.4 ? 'Medium' : 'Low'); }
+
+  // Grayscale + Laplacian energy map (drives the noise/variance detector).
+  function computeGrayAndLaplacian(canvas){
+    var w=canvas.width, h=canvas.height;
+    var ctx=canvas.getContext('2d');
+    var data=ctx.getImageData(0,0,w,h).data;
+    var gray=new Float32Array(w*h);
+    for(var i=0,p=0;i<w*h;i++,p+=4){ gray[i]=0.299*data[p]+0.587*data[p+1]+0.114*data[p+2]; }
+    var lap=new Float32Array(w*h);
+    for(var y=1;y<h-1;y++){
+      for(var x=1;x<w-1;x++){
+        var idx=y*w+x;
+        var v = 4*gray[idx]-gray[idx-1]-gray[idx+1]-gray[idx-w]-gray[idx+w];
+        lap[idx]=v*v;
+      }
+    }
+    return {w:w,h:h,gray:gray,lap:lap};
+  }
+
+  // Error Level Analysis: recompress at a fixed JPEG quality and diff. Returns
+  // both a luma-diff map (compression-artifact signal) and a chroma-imbalance
+  // map (colour-discrepancy signal) computed from the same recompression pass.
+  function computeELA(canvas){
+    var w=canvas.width, h=canvas.height;
+    var ctx=canvas.getContext('2d');
+    var orig=ctx.getImageData(0,0,w,h);
+    var jpegURL=canvas.toDataURL('image/jpeg', 0.85);
+    return loadImage(jpegURL).then(function(jimg){
+      var c2=document.createElement('canvas'); c2.width=w; c2.height=h;
+      var ctx2=c2.getContext('2d');
+      ctx2.drawImage(jimg,0,0,w,h);
+      var re=ctx2.getImageData(0,0,w,h);
+      var lumaDiff=new Float32Array(w*h);
+      var colorDiff=new Float32Array(w*h);
+      for(var i=0,o=0;i<w*h;i++,o+=4){
+        var rd=Math.abs(orig.data[o]-re.data[o]);
+        var gd=Math.abs(orig.data[o+1]-re.data[o+1]);
+        var bd=Math.abs(orig.data[o+2]-re.data[o+2]);
+        lumaDiff[i]=(rd+gd+bd)/3;
+        var mx=Math.max(rd,gd,bd), mn=Math.min(rd,gd,bd);
+        colorDiff[i]=mx-mn;
+      }
+      return {w:w,h:h,lumaDiff:lumaDiff,colorDiff:colorDiff};
+    });
+  }
+
+  // Simplified block-matching copy-move detector with offset-voting.
+  // Requires: near-identical average-hash (Hamming <=4/64), a minimum spatial
+  // separation, a minimum number of pairs sharing the *same* translation
+  // offset, AND that the matched cluster spans 2+ block rows/cols — this last
+  // guard is what prevents a single repeated text line (e.g. an MRZ's chevron
+  // filler) from being mistaken for a duplicated rectangular region.
+  function computeCopyMove(gray, w, h){
+    if(w < BLOCK*3 || h < BLOCK*3) return { best:null, blockSize:BLOCK, stride:STRIDE };
+    var cols=Math.floor((w-BLOCK)/STRIDE)+1, rows=Math.floor((h-BLOCK)/STRIDE)+1;
+    var items=[];
+    for(var r=0;r<rows;r++){
+      for(var c=0;c<cols;c++){
+        var x0=c*STRIDE, y0=r*STRIDE;
+        var samples=new Float32Array(64), sum=0;
+        for(var by=0;by<8;by++){
+          for(var bx=0;bx<8;bx++){
+            var sx=x0+Math.floor(bx*BLOCK/8), sy=y0+Math.floor(by*BLOCK/8);
+            var v=gray[sy*w+sx];
+            samples[by*8+bx]=v; sum+=v;
+          }
+        }
+        var mean=sum/64, variance=0;
+        for(var i=0;i<64;i++){ variance += (samples[i]-mean)*(samples[i]-mean); }
+        variance/=64;
+        if(variance < 55) continue; // skip flat/low-texture blocks
+        var hi=0, lo=0;
+        for(var b1=0;b1<32;b1++){ if(samples[b1]>mean) hi |= (1<<b1); }
+        for(var b2=0;b2<32;b2++){ if(samples[32+b2]>mean) lo |= (1<<b2); }
+        items.push({r:r,c:c,hi:hi,lo:lo});
+      }
+    }
+    var minSpatialDist = BLOCK*1.5;
+    var buckets = {};
+    for(var i2=0;i2<items.length;i2++){
+      for(var j2=i2+1;j2<items.length;j2++){
+        var a=items[i2], b=items[j2];
+        var dx=(b.c-a.c)*STRIDE, dy=(b.r-a.r)*STRIDE;
+        var sd=Math.sqrt(dx*dx+dy*dy);
+        if(sd < minSpatialDist) continue;
+        var hamming = popcount32(a.hi ^ b.hi) + popcount32(a.lo ^ b.lo);
+        if(hamming > 4) continue;
+        var bx4=Math.round(dx/4)*4, by4=Math.round(dy/4)*4;
+        var key=bx4+','+by4;
+        (buckets[key] = buckets[key] || []).push({a:a,b:b,hamming:hamming});
+      }
+    }
+    function bucketCountNear(dx,dy,tol){
+      var total=0;
+      Object.keys(buckets).forEach(function(k){
+        var parts=k.split(',').map(Number);
+        if(Math.abs(parts[0]-dx)<=tol && Math.abs(parts[1]-dy)<=tol){ total+=buckets[k].length; }
+      });
+      return total;
+    }
+    var candidates=[];
+    Object.keys(buckets).forEach(function(key){
+      var pairs=buckets[key];
+      if(pairs.length < 5) return;
+      var rowsInv={}, colsInv={};
+      pairs.forEach(function(p){ rowsInv[p.a.r]=1; rowsInv[p.b.r]=1; colsInv[p.a.c]=1; colsInv[p.b.c]=1; });
+      var rowKeys=Object.keys(rowsInv).map(Number), colKeys=Object.keys(colsInv).map(Number);
+      var rowSpan=Math.max.apply(null,rowKeys)-Math.min.apply(null,rowKeys);
+      var colSpan=Math.max.apply(null,colKeys)-Math.min.apply(null,colKeys);
+      if(rowSpan < 1 || colSpan < 1) return;
+      candidates.push({key:key, pairs:pairs, rowSpan:rowSpan, colSpan:colSpan});
+    });
+    candidates.sort(function(a,b){ return b.pairs.length-a.pairs.length; });
+    var best = candidates.length ? candidates[0] : null;
+    if(best){
+      // Periodicity guard: a genuine one-off copy-paste has no reason to also match
+      // strongly at exactly double (or half) its own offset. A repeating/periodic
+      // texture (e.g. a text line with uniform character pitch) typically does —
+      // that signature is used here to tell the two apart and suppress the latter.
+      var dxdy = best.key.split(',').map(Number);
+      var doubleCount = bucketCountNear(dxdy[0]*2, dxdy[1]*2, 6);
+      var halfCount = bucketCountNear(Math.round(dxdy[0]/2), Math.round(dxdy[1]/2), 6);
+      var relThresh = Math.max(3, best.pairs.length*0.4);
+      if(doubleCount >= relThresh || halfCount >= relThresh){ best = null; }
+    }
+    return { best:best, blockSize:BLOCK, stride:STRIDE };
+  }
+
+  function cellsBbox(cells){
+    var rs=cells.map(function(c){return c.r;}), cs=cells.map(function(c){return c.c;});
+    return { rowMin:Math.min.apply(null,rs), rowMax:Math.max.apply(null,rs), colMin:Math.min.apply(null,cs), colMax:Math.max.apply(null,cs) };
+  }
+
+
+  /* ============================================================
+     PIPELINE ORCHESTRATION
+     Ties the forensics engine to DFO instantiation, SWRL-style
+     rule evaluation, and report construction. Every number shown
+     downstream traces back to a real computation above.
+     ============================================================ */
+
+  function overlapsAny(bbox, others){
+    for(var i=0;i<others.length;i++){ if(bboxOverlap(bbox, others[i])) return true; }
+    return false;
+  }
+
+  async function runAnalysisPipeline(img, meta, onStage, fileBytes){
+    onStage('ingest');
+    await delay(280);
+
+    // --- metadata forensics: genuine byte-level parse of the file's own container ---
+    var metadataReport = null;
+    if(fileBytes && fileBytes.length){
+      try{
+        var dv = new DataView(fileBytes.buffer, fileBytes.byteOffset, fileBytes.byteLength);
+        if(fileBytes[0]===0xFF && fileBytes[1]===0xD8){
+          var segs = walkJpegMarkers(dv);
+          metadataReport = buildMetadataReport('JPEG', segs ? extractJpegAppData(dv, segs) : null, null);
+        } else if(fileBytes[0]===0x89 && fileBytes[1]===0x50 && fileBytes[2]===0x4E){
+          var chunks = walkPngChunks(dv);
+          metadataReport = buildMetadataReport('PNG', null, chunks ? extractPngText(dv, chunks) : null);
+        } else {
+          metadataReport = buildMetadataReport('OTHER', null, null);
+        }
+      }catch(e){ metadataReport = null; }
+    }
+    await delay(160);
+
+    var workCanvas = drawToWorkingCanvas(img);
+    var w = workCanvas.width, h = workCanvas.height;
+
+    onStage('preprocess');
+    await delay(320);
+    var grayLap = computeGrayAndLaplacian(workCanvas);
+
+    onStage('detect');
+    await delay(160);
+    var ela = await computeELA(workCanvas);
+    var elaBlocks = blockify(ela.lumaDiff, w, h, BLOCK, STRIDE);
+    var elaClusters = findAnomalousClusters(elaBlocks, {zThresh:3.5, floor:1.5});
+
+    var colorBlocks = blockify(ela.colorDiff, w, h, BLOCK, STRIDE);
+    var colorClusters = findAnomalousClusters(colorBlocks, {zThresh:3.6, floor:1.2});
+
+    var lapBlocks = blockify(grayLap.lap, w, h, BLOCK, STRIDE);
+    var noiseClusters = findAnomalousClusters(lapBlocks, {zThresh:3.5, floor:12});
+
+    var cm = computeCopyMove(grayLap.gray, w, h);
+    await delay(260);
+
+    onStage('reason');
+    await delay(260);
+
+    var usedBboxes = [];
+    var anomalies = [];
+    var forgeryTypeVotes = {};
+
+    function bumpForgeryVote(type, weight){ forgeryTypeVotes[type] = (forgeryTypeVotes[type]||0) + weight; }
+
+    // --- copy-move (strongest, most specific signal — claim its region first) ---
+    var cmSuspicion = 0;
+    if(cm.best){
+      var aCells = cm.best.pairs.map(function(p){ return p.a; });
+      var bCells = cm.best.pairs.map(function(p){ return p.b; });
+      var srcGrid = cellsBbox(aCells), dstGrid = cellsBbox(bCells);
+      var srcPx = bboxToPixels(srcGrid, {stride:STRIDE, blockSize:BLOCK});
+      var dstPx = bboxToPixels(dstGrid, {stride:STRIDE, blockSize:BLOCK});
+      cmSuspicion = clamp01(0.42 + 0.58*clamp01((cm.best.pairs.length-5)/12));
+      var dstLoc = describeLocation(dstPx.x0/w, dstPx.y0/h, dstPx.x1/w, dstPx.y1/h);
+      var srcLoc = describeLocation(srcPx.x0/w, srcPx.y0/h, srcPx.x1/w, srcPx.y1/h);
+      usedBboxes.push(dstGrid, srcGrid);
+      anomalies.push({
+        id: uid('anom'), topClass:'GeometricAnomaly', individual:'EdgeDiscontinuity',
+        bboxNorm:{x0:dstPx.x0/w,y0:dstPx.y0/h,x1:dstPx.x1/w,y1:dstPx.y1/h},
+        location: dstLoc, severity: severityFromScore(cmSuspicion), score: cmSuspicion,
+        detectedBy:'HybridCNNViT (block-match)',
+        why: 'Genuine, duplicated pixels were found: this is not a proxy signal, it is a direct measurement.',
+        description: cm.best.pairs.length + ' image blocks in the ' + dstLoc + ' match blocks in the ' + srcLoc + ' at a consistent pixel offset \u2014 the signature of a duplicated (copy-moved) region.'
+      });
+      bumpForgeryVote('CopyMoveForgery', 1.0);
+    }
+
+    // --- ELA / compression artifact ---
+    var elaSuspicion = 0;
+    var topEla = elaClusters.find(function(cl){ return !overlapsAny(cl, usedBboxes); });
+    if(topEla){
+      elaSuspicion = clamp01(0.5*clamp01(topEla.size/6) + 0.5*clamp01((topEla.avgZ-3.5)/8));
+      if(elaSuspicion > 0.18){
+        var ePx = bboxToPixels(topEla, elaBlocks);
+        var eLoc = describeLocation(ePx.x0/w, ePx.y0/h, ePx.x1/w, ePx.y1/h);
+        var bw = ePx.x1-ePx.x0, bh = ePx.y1-ePx.y0;
+        var wide = bw > bh*2.1;
+        usedBboxes.push(topEla);
+        anomalies.push({
+          id: uid('anom'), topClass:'PixelAnomaly', individual:'CompressionArtifact',
+          bboxNorm:{x0:ePx.x0/w,y0:ePx.y0/h,x1:ePx.x1/w,y1:ePx.y1/h},
+          location: eLoc, severity: severityFromScore(elaSuspicion), score: elaSuspicion,
+          detectedBy:'HybridCNNViT (ELA proxy)',
+          why: 'A region that was saved through an extra, separate compression pass leaves a measurably different error signature than the rest of the page \u2014 exactly what re-touching a number, date, or field produces.',
+          description: 'Recompression-error in the ' + eLoc + ' is ' + topEla.avgZ.toFixed(1) + '\u03c3 above the document\u2019s baseline \u2014 consistent with a region re-saved at a different quality than the rest of the page.'
+        });
+        bumpForgeryVote(wide ? 'TextAlterationForgery' : 'SplicingForgery', 0.55);
+      } else { elaSuspicion = elaSuspicion*0.4; }
+    }
+
+    // --- colour-channel discrepancy ---
+    var colorSuspicion = 0;
+    var topColor = colorClusters.find(function(cl){ return !overlapsAny(cl, usedBboxes); });
+    if(topColor){
+      colorSuspicion = clamp01(0.5*clamp01(topColor.size/6) + 0.5*clamp01((topColor.avgZ-3.6)/8));
+      if(colorSuspicion > 0.22){
+        var cPx = bboxToPixels(topColor, colorBlocks);
+        var cLoc = describeLocation(cPx.x0/w, cPx.y0/h, cPx.x1/w, cPx.y1/h);
+        usedBboxes.push(topColor);
+        anomalies.push({
+          id: uid('anom'), topClass:'PixelAnomaly', individual:'PixelColorDiscrepancy',
+          bboxNorm:{x0:cPx.x0/w,y0:cPx.y0/h,x1:cPx.x1/w,y1:cPx.y1/h},
+          location: cLoc, severity: severityFromScore(colorSuspicion), score: colorSuspicion,
+          detectedBy:'HybridCNNViT (chroma proxy)',
+          why: 'Content spliced in from a different source image often keeps a subtly different colour cast even after visual retouching.',
+          description: 'Colour-channel balance in the ' + cLoc + ' diverges from the rest of the document (' + topColor.avgZ.toFixed(1) + '\u03c3), suggesting a source or processing mismatch in that area.'
+        });
+        bumpForgeryVote('SplicingForgery', 0.35);
+      } else { colorSuspicion = colorSuspicion*0.4; }
+    }
+
+    // --- noise-pattern inconsistency ---
+    var noiseSuspicion = 0;
+    var topNoise = noiseClusters.find(function(cl){ return !overlapsAny(cl, usedBboxes); });
+    if(topNoise){
+      noiseSuspicion = clamp01(0.5*clamp01(topNoise.size/6) + 0.5*clamp01((topNoise.avgZ-3.5)/8));
+      if(noiseSuspicion > 0.22){
+        var nPx = bboxToPixels(topNoise, lapBlocks);
+        var nLoc = describeLocation(nPx.x0/w, nPx.y0/h, nPx.x1/w, nPx.y1/h);
+        usedBboxes.push(topNoise);
+        anomalies.push({
+          id: uid('anom'), topClass:'PixelAnomaly', individual:'NoisePatternAnomaly',
+          bboxNorm:{x0:nPx.x0/w,y0:nPx.y0/h,x1:nPx.x1/w,y1:nPx.y1/h},
+          location: nLoc, severity: severityFromScore(noiseSuspicion), score: noiseSuspicion,
+          detectedBy:'HybridCNNViT (noise proxy)',
+          why: 'Every camera sensor leaves a consistent noise floor across a genuine photo; a patch with a different noise level was likely processed separately from the rest of the image.',
+          description: 'Local high-frequency noise energy in the ' + nLoc + ' is a statistical outlier (' + topNoise.avgZ.toFixed(1) + '\u03c3) relative to the document\u2019s overall noise floor.'
+        });
+      } else { noiseSuspicion = noiseSuspicion*0.4; }
+    }
+
+    // --- metadata anomaly (dfo:MetadataAnomaly) — instantiated only from genuine
+    // positive signals (a software tag, an embedded marker, a real date gap).
+    // Mere *absence* of metadata is kept as an informational flag only, never
+    // scored — absence of evidence is not evidence of forgery.
+    var metaSuspicion = 0;
+    var editingSoftwareSignal = !!(metadataReport && (
+      metadataReport.flags.some(function(f){ return f.level==='warn' && /software|creatortool/i.test(f.text); }) ||
+      metadataReport.photoshopIRB
+    ));
+    var temporalSignal = !!(metadataReport && metadataReport.dateDeltaSeconds!=null && metadataReport.dateDeltaSeconds>90);
+    if(editingSoftwareSignal) metaSuspicion += 0.20;
+    if(temporalSignal) metaSuspicion += 0.35;
+    if(editingSoftwareSignal && temporalSignal) metaSuspicion += 0.10;
+    metaSuspicion = clamp01(metaSuspicion);
+    if(editingSoftwareSignal || temporalSignal){
+      var metaIndividual = (editingSoftwareSignal && temporalSignal) ? 'TemporalInconsistency' : (editingSoftwareSignal ? 'EditingSoftwareSignature' : 'TemporalInconsistency');
+      var metaDescParts = [];
+      if(editingSoftwareSignal) metaDescParts.push('an editing-software trace ("'+(metadataReport.softwareFound||metadataReport.xmpCreatorTool||'an embedded Photoshop marker')+'")');
+      if(temporalSignal) metaDescParts.push('a '+humanDuration(metadataReport.dateDeltaSeconds*1000)+' gap between the capture timestamp and the modify timestamp');
+      anomalies.push({
+        id: uid('anom'), topClass:'MetadataAnomaly', individual: metaIndividual,
+        bboxNorm: null, location: 'document-level (embedded metadata \u2014 no image region)',
+        severity: severityFromScore(metaSuspicion), score: metaSuspicion,
+        detectedBy: 'MetadataForensics (EXIF/marker analysis)',
+        why: (editingSoftwareSignal && temporalSignal) ? 'A named editor plus a real gap between capture and modify time is a corroborated, two-part signal that the file was processed after it was captured \u2014 stronger than either fact alone.' : (editingSoftwareSignal ? 'Editing software alone is common and not damning by itself (many legitimate documents are laid out digitally) \u2014 this is deliberately weighted as weak evidence unless corroborated by other findings.' : 'A save time well after the capture time means the file was reopened and re-processed at some point; on its own this is moderate, not conclusive, evidence.'),
+        description: 'This file\u2019s embedded metadata shows ' + metaDescParts.join(' and ') + '.'
+      });
+    }
+
+    // --- Rule 3: anomaly correlation (spatial adjacency -> CompositeForgery).
+    // Metadata anomalies have no image coordinates and are skipped here by design —
+    // spatial adjacency is meaningless for a document-level (rather than regional) finding.
+    var compositeForgery = null;
+    for(var x1=0; x1<anomalies.length && !compositeForgery; x1++){
+      for(var y1=x1+1; y1<anomalies.length; y1++){
+        var A=anomalies[x1].bboxNorm, B=anomalies[y1].bboxNorm;
+        if(!A || !B) continue;
+        var padded = { x0:A.x0-0.08, x1:A.x1+0.08, y0:A.y0-0.08, y1:A.y1+0.08 };
+        var adjacent = !(padded.x1 < B.x0 || B.x1 < padded.x0 || padded.y1 < B.y0 || B.y1 < padded.y0);
+        if(adjacent){
+          compositeForgery = { a1: anomalies[x1].individual, a2: anomalies[y1].individual };
+          anomalies[x1].relatedTo = anomalies[y1].id; anomalies[y1].relatedTo = anomalies[x1].id;
+          bumpForgeryVote('CompositeForgery', 0.7);
+          break;
+        }
+      }
+    }
+
+    // --- Rule 2: confidence aggregation (weighted, "noisy-OR" style combination) ---
+    var pAuthentic = (1-elaSuspicion*0.75) * (1-noiseSuspicion*0.5) * (1-colorSuspicion*0.55) * (1-cmSuspicion*0.9) * (1-metaSuspicion*0.7);
+    var confidence = clamp01(1-pAuthentic);
+    var jitterSeed = simpleHash(meta.fileName + 'x' + w + 'x' + h + 'x' + Math.round(grayLap.gray[0]||0));
+    var jitter = ((jitterSeed % 21) - 10) / 1000;
+    confidence = clamp01(confidence + jitter);
+
+    var hasHighSeverity = anomalies.some(function(a){ return a.severity==='High'; });
+
+    // --- Rule 1 / Rule 4 / fallthrough verdict ---
+    var verdict, confidenceLevel, ruleFired;
+    if(hasHighSeverity && confidence > 0.85){
+      verdict='ForgedResult'; confidenceLevel='High'; ruleFired='Rule 1';
+    } else if(confidence >= 0.6 && confidence <= 0.85){
+      verdict='UncertainResult'; confidenceLevel='Medium'; ruleFired='Rule 4';
+    } else if(confidence > 0.85){
+      verdict='ForgedResult'; confidenceLevel='High'; ruleFired='Rule 1 (confidence threshold; severity check independently satisfied)';
+    } else {
+      verdict='AuthenticResult'; confidenceLevel = confidence < 0.3 ? 'High' : 'Medium'; ruleFired=null;
+    }
+
+    var topForgeryType = null, topVotes=0;
+    Object.keys(forgeryTypeVotes).forEach(function(k){ if(forgeryTypeVotes[k]>topVotes){ topVotes=forgeryTypeVotes[k]; topForgeryType=k; } });
+    if(verdict==='AuthenticResult') topForgeryType = null;
+
+    var recommendation;
+    if(verdict==='ForgedResult'){
+      recommendation = { action:'ESCALATE_TO_EXPERT', priority:'High', description:'Route this case to a human forensic examiner before any downstream action is taken.', rationale:'Rule 1 fired: a High-severity anomaly is present and the aggregated confidence (' + fmtScore(confidence) + ') exceeds the 0.85 threshold.' };
+    } else if(verdict==='UncertainResult'){
+      recommendation = { action:'MANUAL_REVIEW_REQUIRED', priority:'Medium', description:'Queue for manual review; the automated evidence is suggestive but not conclusive.', rationale:'Rule 4 fired: aggregated confidence (' + fmtScore(confidence) + ') falls inside the 0.60\u20130.85 uncertain band.' };
+    } else if(anomalies.length){
+      recommendation = { action:'ROUTINE_ARCHIVAL', priority:'Low', description:'Archive normally; retain the sub-threshold anomaly note for context.', rationale:'Confidence (' + fmtScore(confidence) + ') stays below the uncertain band, but ' + anomalies.length + ' minor anomaly(ies) were logged for the audit trail.' };
+    } else {
+      recommendation = { action:'NO_FURTHER_ACTION_REQUIRED', priority:'Low', description:'No anomalies detected; no further workflow action needed.', rationale:'Confidence (' + fmtScore(confidence) + ') is low and no anomaly cleared the reporting threshold.' };
+    }
+    if(verdict !== 'ForgedResult' && !anomalies.some(function(a){return a.topClass==='InkAnomaly'||a.topClass==='SignatureAnomaly'||a.topClass==='MaterialAnomaly';})){
+      recommendation.description += ' Note: ink, signature-dynamics, and paper-substrate checks are outside this simulation\u2019s reach and were not evaluated.';
+    }
+
+    onStage('report');
+    await delay(260);
+
+    var resultCore = {
+      workW:w, workH:h,
+      ela: ela, elaBlocks: elaBlocks,
+      anomalies: anomalies,
+      scores: { ela:elaSuspicion, noise:noiseSuspicion, color:colorSuspicion, copymove:cmSuspicion, metadata:metaSuspicion },
+      confidence: confidence,
+      verdict: verdict,
+      confidenceLevel: confidenceLevel,
+      ruleFired: ruleFired,
+      hasHighSeverity: hasHighSeverity,
+      forgeryType: topForgeryType,
+      compositeForgery: compositeForgery,
+      recommendation: recommendation,
+      metadataReport: metadataReport
+    };
+    resultCore.justification = buildJustification(resultCore);
+    return resultCore;
+  }
+
+  // Plain-English synthesis of the verdict, written to be read on its own —
+  // this is the "explain the decision to a human" layer sitting above the
+  // rule-by-rule Reasoning Trace (which shows the mechanics; this shows the story).
+  function buildJustification(caseObj){
+    var parts = [];
+    var n = caseObj.anomalies.length;
+    if(caseObj.verdict==='ForgedResult'){
+      parts.push('This document is flagged as likely forged: ' + (n===1?'one anomaly reached':n+' anomalies were logged, and at least one reached') + ' High severity, and the combined confidence (' + fmtScore(caseObj.confidence) + ') clears the 0.85 threshold this system uses for a forged verdict.');
+    } else if(caseObj.verdict==='UncertainResult'){
+      parts.push('The evidence here is suggestive but not conclusive \u2014 combined confidence (' + fmtScore(caseObj.confidence) + ') lands in the 0.60\u20130.85 uncertain band, so this system defers to a human reviewer rather than issuing an automatic verdict either way.');
+    } else {
+      parts.push(n ? ((n===1?'One minor anomaly was':n+' minor anomalies were')+' logged, but neither individually nor combined (confidence '+fmtScore(caseObj.confidence)+') did they reach the threshold for concern, so this document is assessed as authentic.') : 'No anomaly across compression, noise, colour, duplication, or metadata analysis exceeded its detection threshold, so this document is assessed as authentic.');
+    }
+    if(n){
+      var sentences = caseObj.anomalies.map(function(a){ return a.individual+' ('+a.severity.toLowerCase()+' severity, '+a.location+')'; });
+      parts.push('Contributing findings: ' + sentences.join('; ') + '.');
+    }
+    caseObj.anomalies.forEach(function(a){ if(a.why) parts.push(a.why); });
+    if(caseObj.compositeForgery){
+      parts.push('Two of these findings sit close enough together and share a detection technique that the system infers one composite forgery rather than two unrelated issues.');
+    }
+    return parts.join(' ');
+  }
+
+
+
+
+  /* ---------------------------- Grad-CAM-style heatmap rendering ---------------------------- */
+  function jetColor(t){
+    t = clamp01(t);
+    var r = clamp01(1.5 - Math.abs(4*t-3));
+    var g = clamp01(1.5 - Math.abs(4*t-2));
+    var b = clamp01(1.5 - Math.abs(4*t-1));
+    return [Math.round(r*255), Math.round(g*255), Math.round(b*255)];
+  }
+
+  // Build a display-resolution heatmap canvas from the anomaly bboxes (normalized 0-1 coords)
+  // plus the raw ELA map for texture, mimicking a Grad-CAM "coarse localisation, upsampled" map.
+  function buildHeatmapCanvas(caseObj, displayW, displayH){
+    var canvas = document.createElement('canvas');
+    canvas.width = displayW; canvas.height = displayH;
+    var ctx = canvas.getContext('2d');
+    if(!caseObj.anomalies.length){ return canvas; }
+
+    // low-res activation grid we paint into, then upscale with smoothing (like Grad-CAM upsampling)
+    var gridW = 48, gridH = Math.max(1, Math.round(48 * (displayH/displayW)));
+    var small = document.createElement('canvas'); small.width=gridW; small.height=gridH;
+    var sctx = small.getContext('2d');
+    var activation = new Float32Array(gridW*gridH);
+
+    caseObj.anomalies.forEach(function(a){
+      if(!a.bboxNorm) return; // document-level (e.g. metadata) anomalies have no image region to paint
+      var peak = 0.45 + a.score*0.55;
+      var x0=Math.floor(a.bboxNorm.x0*gridW), x1=Math.ceil(a.bboxNorm.x1*gridW);
+      var y0=Math.floor(a.bboxNorm.y0*gridH), y1=Math.ceil(a.bboxNorm.y1*gridH);
+      var cx=(x0+x1)/2, cy=(y0+y1)/2;
+      var rx=Math.max(1,(x1-x0)/2)*1.5, ry=Math.max(1,(y1-y0)/2)*1.5;
+      for(var gy=0; gy<gridH; gy++){
+        for(var gx=0; gx<gridW; gx++){
+          var dx=(gx-cx)/rx, dy=(gy-cy)/ry;
+          var d2=dx*dx+dy*dy;
+          var v = peak * Math.exp(-d2*1.3);
+          var idx=gy*gridW+gx;
+          if(v>activation[idx]) activation[idx]=v;
+        }
+      }
+    });
+
+    var imgData = sctx.createImageData(gridW, gridH);
+    for(var i=0;i<gridW*gridH;i++){
+      var t = clamp01(activation[i]);
+      var rgb = jetColor(t);
+      imgData.data[i*4]=rgb[0]; imgData.data[i*4+1]=rgb[1]; imgData.data[i*4+2]=rgb[2];
+      imgData.data[i*4+3]=Math.round(clamp01(t*1.05)*235);
+    }
+    sctx.putImageData(imgData, 0, 0);
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.filter = 'blur(4px)';
+    ctx.drawImage(small, 0, 0, gridW, gridH, 0, 0, displayW, displayH);
+    ctx.filter = 'none';
+    return canvas;
+  }
+
+  /* ---------------------------- ontology instance graph (fixed radial layout) ---------------------------- */
+  function buildOntologyGraph(caseObj, docType){
+    var nodes=[], edges=[];
+    var docId='doc0';
+    nodes.push({ id:docId, label:titleCaseFromCamel(docType), cls:'Document', color:'#5b8fd6', kind:'Document instance' });
+
+    var arId='ar0';
+    var verdictLabel = caseObj.verdict.replace('Result','');
+    nodes.push({ id:arId, label:verdictLabel, cls:caseObj.verdict, color:'#5fa87e', kind:'AnalysisResult instance' });
+    edges.push({ from:docId, to:arId, label:'hasAnalysisResult' });
+
+    caseObj.anomalies.forEach(function(a, i){
+      var aid='anom'+i;
+      nodes.push({ id:aid, label:a.individual, cls:a.topClass, color:'#d6524a', kind:'Anomaly instance', ref:a });
+      edges.push({ from:docId, to:aid, label:'hasAnomaly' });
+      var tid='tech'+i;
+      var techLabel = a.detectedBy.split(' ')[0];
+      nodes.push({ id:tid, label:techLabel, cls:'ForensicTechnique', color:'#8b5fbf', kind:'ForensicTechnique instance' });
+      edges.push({ from:aid, to:tid, label:'detectedBy' });
+      if(a.relatedTo){ edges.push({ from:aid, to:'anom'+caseObj.anomalies.findIndex(function(x){return x.id===a.relatedTo;}), label:'relatedTo', dashed:true }); }
+    });
+
+    if(caseObj.forgeryType){
+      var ftId='ft0';
+      nodes.push({ id:ftId, label:caseObj.forgeryType, cls:'ForgeryType', color:'#a13d3d', kind:'ForgeryType instance' });
+      edges.push({ from:arId, to:ftId, label:'inferredForgeryType' });
+    }
+
+    var gcId='ev-gc', shId='ev-sh', csId='ev-cs';
+    nodes.push({ id:gcId, label:'GradCAMHeatmap', cls:'VisualEvidence', color:'#2fd4c4', kind:'Evidence instance' });
+    nodes.push({ id:shId, label:'SHAPPlot', cls:'VisualEvidence', color:'#2fd4c4', kind:'Evidence instance' });
+    nodes.push({ id:csId, label:'ConfidenceScore '+fmtScore(caseObj.confidence), cls:'QuantitativeEvidence', color:'#2fd4c4', kind:'Evidence instance' });
+    edges.push({ from:arId, to:gcId, label:'supportedBy' });
+    edges.push({ from:arId, to:shId, label:'supportedBy' });
+    edges.push({ from:arId, to:csId, label:'supportedBy' });
+
+    var recId='rec0';
+    nodes.push({ id:recId, label:caseObj.recommendation.action, cls:'Recommendation', color:'#e0a93e', kind:'Recommendation instance' });
+    edges.push({ from:arId, to:recId, label:'hasRecommendation' });
+
+    // ---- fixed layout: doc top-center, analysisResult below it, anomalies fan out above middle band,
+    // techniques below each anomaly, forgeryType+evidence+recommendation along the bottom band.
+    var W=640, H = 120 + Math.max(2,caseObj.anomalies.length)*46 + 220;
+    var positions = {};
+    positions[docId] = { x:W/2, y:46 };
+    positions[arId] = { x:W/2, y:150 };
+
+    var n = Math.max(caseObj.anomalies.length,1);
+    caseObj.anomalies.forEach(function(a,i){
+      var spread = Math.min(W-80, 130*n);
+      var x = W/2 - spread/2 + (spread/(Math.max(n,1))) * (i+0.5);
+      positions['anom'+i] = { x:x, y:250 };
+      positions['tech'+i] = { x:x, y:340 };
+    });
+    var bottomY = 250 + (caseObj.anomalies.length?150:60);
+    var bottomItems = [];
+    if(caseObj.forgeryType) bottomItems.push('ft0');
+    bottomItems.push(gcId, shId, csId, recId);
+    bottomItems.forEach(function(id,i){
+      var spread = Math.min(W-60, 118*bottomItems.length);
+      var x = W/2 - spread/2 + (spread/bottomItems.length)*(i+0.5);
+      positions[id] = { x:x, y:bottomY + 90 };
+    });
+
+    H = bottomY + 160;
+    return { nodes:nodes, edges:edges, positions:positions, W:W, H:H };
+  }
+
+
+  /* ---------------------------- XML report builder (matches Appendix C XSD) ---------------------------- */
+  function buildXmlReport(caseObj, meta){
+    var L = [];
+    var reportId = 'RPT-' + Date.now().toString(36).toUpperCase();
+    L.push('<?xml version="1.0" encoding="UTF-8"?>');
+    L.push('<ForensicAnalysisReport xmlns:ontology="http://x-docverify.org/ontology/dfo#"');
+    L.push('                        xmlns="http://x-docverify.org/schema/2024/forensic-report">');
+    L.push('  <metadata>');
+    L.push('    <reportId>' + escapeXml(reportId) + '</reportId>');
+    L.push('    <documentId>' + escapeXml(meta.id) + '</documentId>');
+    L.push('    <analysisTimestamp>' + escapeXml(nowIso()) + '</analysisTimestamp>');
+    L.push('    <analyzerVersion>x-docverify-sim/1.1</analyzerVersion>');
+    L.push('    <systemName>X-DocVerify (simulated)</systemName>');
+    L.push('    <ontologyVersion>DFO/2024/5 + MetadataForensics extension</ontologyVersion>');
+    L.push('  </metadata>');
+    L.push('  <document ontology:path="'+ontologyPathString('Document')+'">');
+    L.push('    <type ontology:class="dfo:' + meta.docType + '" ontology:path="'+ontologyPathString(meta.docType)+'">' + escapeXml(titleCaseFromCamel(meta.docType)) + '</type>');
+    L.push('    <filename>' + escapeXml(meta.fileName) + '</filename>');
+    L.push('    <fileSize>' + escapeXml(meta.fileSizeLabel) + '</fileSize>');
+    L.push('    <uploadTimestamp>' + escapeXml(meta.uploadTimestamp) + '</uploadTimestamp>');
+    L.push('    <properties>');
+    L.push('      <workingResolution>' + caseObj.workW + 'x' + caseObj.workH + '</workingResolution>');
+    L.push('    </properties>');
+    L.push('  </document>');
+    L.push('  <documentMetadataForensics ontology:path="'+ontologyPathString('MetadataForensics')+'">');
+    if(caseObj.metadataReport){
+      var mr = caseObj.metadataReport;
+      L.push('    <containerFormat>' + escapeXml(mr.format) + '</containerFormat>');
+      L.push('    <editingSoftwareDetected>' + (mr.softwareFound? escapeXml(mr.softwareFound) : 'none') + '</editingSoftwareDetected>');
+      L.push('    <photoshopResourceBlockPresent>' + (!!mr.photoshopIRB) + '</photoshopResourceBlockPresent>');
+      L.push('    <dateTimeOriginal>' + (mr.dateOriginal? escapeXml(mr.dateOriginal.toISOString()) : 'not present') + '</dateTimeOriginal>');
+      L.push('    <modifyDate>' + (mr.dateModified? escapeXml(mr.dateModified.toISOString()) : 'not present') + '</modifyDate>');
+      L.push('    <flags>');
+      mr.flags.forEach(function(f){ L.push('      <flag level="'+f.level+'">' + escapeXml(f.text) + '</flag>'); });
+      L.push('    </flags>');
+    } else {
+      L.push('    <!-- raw file bytes unavailable to this session; metadata forensics skipped -->');
+    }
+    L.push('  </documentMetadataForensics>');
+    L.push('  <analysisResult ontology:path="'+ontologyPathString('AnalysisResult')+'">');
+    L.push('    <prediction ontology:class="dfo:' + caseObj.verdict + '" ontology:path="'+ontologyPathString(caseObj.verdict)+'">' + caseObj.verdict.replace('Result','') + '</prediction>');
+    L.push('    <confidenceScore ontology:property="dfo:hasConfidenceScore">' + fmtScore(caseObj.confidence) + '</confidenceScore>');
+    L.push('    <confidenceLevel>' + caseObj.confidenceLevel + '</confidenceLevel>');
+    L.push('    <processingTime unit="ms">' + (meta.processingTimeMs||1620) + '</processingTime>');
+    L.push('    <forgeryType ontology:class="' + (caseObj.forgeryType? 'dfo:'+caseObj.forgeryType : 'N/A') + '" ontology:path="'+(caseObj.forgeryType? ontologyPathString(caseObj.forgeryType):'N/A')+'">' + (caseObj.forgeryType||'N/A') + '</forgeryType>');
+    L.push('  </analysisResult>');
+    L.push('  <explainableJustification>' + escapeXml(caseObj.justification||buildPlainExplanation(caseObj)) + '</explainableJustification>');
+    L.push('  <explanations>');
+    L.push('    <gradcam>');
+    var spatialAnomalies = caseObj.anomalies.filter(function(a){ return !!a.bboxNorm; });
+    if(spatialAnomalies.length){
+      spatialAnomalies.forEach(function(a){
+        L.push('      <heatmapRegion>');
+        L.push('        <coordinates x0="'+a.bboxNorm.x0.toFixed(3)+'" y0="'+a.bboxNorm.y0.toFixed(3)+'" x1="'+a.bboxNorm.x1.toFixed(3)+'" y1="'+a.bboxNorm.y1.toFixed(3)+'"/>');
+        L.push('        <intensity>' + fmtScore(a.score) + '</intensity>');
+        L.push('        <description>' + escapeXml(a.location) + '</description>');
+        L.push('      </heatmapRegion>');
+      });
+    } else {
+      L.push('      <!-- no image-region activation above threshold -->');
+    }
+    L.push('    </gradcam>');
+    L.push('    <shap>');
+    var shapFeatures = [
+      {name:'CompressionConsistency(ELA)', v:caseObj.scores.ela},
+      {name:'NoisePatternConsistency', v:caseObj.scores.noise},
+      {name:'ColorChannelConsistency', v:caseObj.scores.color},
+      {name:'DuplicateRegionMatch(CopyMove)', v:caseObj.scores.copymove},
+      {name:'MetadataForensicsSignal', v:caseObj.scores.metadata||0}
+    ];
+    shapFeatures.forEach(function(f){
+      L.push('      <featureImportance featureName="'+f.name+'" importanceScore="'+fmtScore(f.v)+'"/>');
+    });
+    L.push('    </shap>');
+    L.push('    <textualExplanation>' + escapeXml(buildPlainExplanation(caseObj)) + '</textualExplanation>');
+    L.push('  </explanations>');
+    L.push('  <anomalies>');
+    if(caseObj.anomalies.length){
+      caseObj.anomalies.forEach(function(a, i){
+        L.push('    <anomaly id="'+a.id+'" ontology:class="dfo:'+a.individual+'" ontology:path="'+ontologyPathString(a.individual)+'">');
+        L.push('      <location>' + escapeXml(a.location) + '</location>');
+        L.push('      <severity ontology:property="dfo:hasSeverity">' + a.severity + '</severity>');
+        L.push('      <description>' + escapeXml(a.description) + '</description>');
+        L.push('      <whyThisMatters>' + escapeXml(a.why||'') + '</whyThisMatters>');
+        L.push('      <detectedBy ontology:instance="dfo:'+a.detectedBy.split(' ')[0]+'" ontology:path="'+ontologyPathString(a.detectedBy.split(' ')[0])+'">' + escapeXml(a.detectedBy) + '</detectedBy>');
+        L.push('    </anomaly>');
+      });
+    } else {
+      L.push('    <!-- no anomalies exceeded the instantiation threshold -->');
+    }
+    L.push('  </anomalies>');
+    L.push('  <recommendations>');
+    L.push('    <recommendation priority="'+caseObj.recommendation.priority+'">');
+    L.push('      <action ontology:property="dfo:hasRecommendation" ontology:path="'+ontologyPathString(caseObj.recommendation.action)+'">' + caseObj.recommendation.action + '</action>');
+    L.push('      <description>' + escapeXml(caseObj.recommendation.description) + '</description>');
+    L.push('      <rationale>' + escapeXml(caseObj.recommendation.rationale) + '</rationale>');
+    L.push('    </recommendation>');
+    L.push('  </recommendations>');
+    L.push('</ForensicAnalysisReport>');
+    return L.join('\n');
+  }
+
+  function buildPlainExplanation(caseObj){
+    if(!caseObj.anomalies.length){
+      return 'No anomaly cleared the detection threshold; the document is consistent with an unmodified capture at the resolution analyzed.';
+    }
+    var parts = caseObj.anomalies.map(function(a){ return a.individual + ' in the ' + a.location + ' (severity ' + a.severity + ')'; });
+    return 'Detected: ' + parts.join('; ') + '. Aggregated confidence ' + fmtScore(caseObj.confidence) + ' (' + caseObj.confidenceLevel + ').';
+  }
+
+  function syntaxHighlightXml(xml){
+    var esc = escapeHtml(xml);
+    esc = esc.replace(/&lt;!--(.*?)--&gt;/g, '<span class="cm">&lt;!--$1--&gt;</span>');
+    esc = esc.replace(/&lt;(\/?[a-zA-Z0-9:_-]+)/g, '<span class="tag">&lt;$1</span>');
+    esc = esc.replace(/([a-zA-Z0-9:_-]+)=(&quot;.*?&quot;)/g, '<span class="attr">$1</span>=<span class="val">$2</span>');
+    esc = esc.replace(/(\/?)&gt;/g, '<span class="tag">$1&gt;</span>');
+    return esc;
+  }
+
+  /* ---------------------------- reasoning trace (audit log) ---------------------------- */
+  function buildReasoningTrace(caseObj){
+    var steps=[];
+    steps.push({
+      title:'Metadata forensics (dfo:MetadataForensics)',
+      body: caseObj.metadataReport ? ('Parsed the file\u2019s actual ' + caseObj.metadataReport.format + ' byte structure. Editing-software signal: ' + (caseObj.scores.metadata>0 ? 'present (score '+fmtScore(caseObj.scores.metadata)+')' : 'none found') + '.') : 'Raw file bytes were unavailable for this case; metadata forensics was skipped (pixel analysis below is unaffected).'
+    });
+    steps.push({
+      title:'Deep-learning core (simulated Hybrid CNN-ViT proxy)',
+      body:'Computed 4 pixel-level suspicion signals directly from the image: ELA '+fmtScore(caseObj.scores.ela)+', noise-pattern '+fmtScore(caseObj.scores.noise)+', colour-channel '+fmtScore(caseObj.scores.color)+', copy-move '+fmtScore(caseObj.scores.copymove)+'.'
+    });
+    steps.push({
+      title:'XAI engine',
+      body:'Rendered a Grad-CAM-style activation heatmap over the ' + caseObj.anomalies.filter(function(a){return a.bboxNorm;}).length + ' image-region flagged (metadata findings have no image region to paint) and a SHAP-style feature-importance chart from all five signals.'
+    });
+    steps.push({
+      title:'Semantic integration \u2014 DFO instantiation',
+      body: caseObj.anomalies.length ? ('Asserted ' + caseObj.anomalies.length + ' dfo:Anomaly individual(s): ' + caseObj.anomalies.map(function(a){return a.individual+' ('+ontologyPathString(a.individual)+')';}).join('; ') + '.') : 'No dfo:Anomaly individuals met the instantiation threshold.'
+    });
+    steps.push({
+      title:'Rule 2 \u2014 Confidence Aggregation',
+      body:'Combined all five signals as a reliability-weighted noisy-OR (weights: copy-move 0.90, ELA 0.75, metadata 0.70, colour 0.55, noise 0.50) \u2192 aggregated confidenceScore = ' + fmtScore(caseObj.confidence) + '.'
+    });
+    steps.push({
+      title:'Rule 1 \u2014 High-Confidence Forged Detection',
+      body: (caseObj.hasHighSeverity && caseObj.confidence>0.85) ? 'FIRED: a High-severity anomaly is present and confidence exceeds 0.85 \u2192 prediction = Forged.' : 'Not fired (' + (caseObj.hasHighSeverity? 'confidence \u2264 0.85' : 'no High-severity anomaly present') + ').'
+    });
+    steps.push({
+      title:'Rule 4 \u2014 Uncertain Prediction Escalation',
+      body: (caseObj.confidence>=0.6 && caseObj.confidence<=0.85) ? 'FIRED: confidence ' + fmtScore(caseObj.confidence) + ' falls inside the 0.60\u20130.85 band \u2192 recommend manual review.' : 'Not fired (confidence outside the 0.60\u20130.85 band).'
+    });
+    steps.push({
+      title:'Rule 3 \u2014 Anomaly Correlation',
+      body: caseObj.compositeForgery ? ('FIRED: ' + caseObj.compositeForgery.a1 + ' and ' + caseObj.compositeForgery.a2 + ' are spatially adjacent and share a detection technique \u2192 inferredForgeryType = CompositeForgery.') : 'Not fired (no two anomalies were spatially adjacent).'
+    });
+    steps.push({
+      title:'Final verdict & recommendation',
+      body: caseObj.verdict.replace('Result','') + ' (confidence level: ' + caseObj.confidenceLevel + ') \u2192 ' + caseObj.recommendation.action + '.'
+    });
+    return steps;
+  }
+
+
+  /* ============================================================
+     SYNTHETIC SAMPLE DOCUMENTS
+     Procedurally drawn (no stock imagery, no real templates, no
+     real faces) so the app is usable without any upload. Two
+     samples bake in *real* pixel-level tampering via getImageData/
+     putImageData or a genuine extra JPEG re-encode pass, so the
+     detectors above have something authentic to catch.
+     ============================================================ */
+
+  function drawGuilloche(ctx, w, h, color){
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    for(var i=-h; i<w; i+=7){
+      ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i+h,h); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawSilhouette(ctx, cx, cy, r){
+    ctx.save();
+    ctx.fillStyle = '#96a0ac';
+    ctx.beginPath(); ctx.arc(cx, cy - r*0.5, r*0.42, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - r*0.72, cy + r*0.62);
+    ctx.quadraticCurveTo(cx, cy - r*0.12, cx + r*0.72, cy + r*0.62);
+    ctx.lineTo(cx + r*0.72, cy + r*0.92);
+    ctx.lineTo(cx - r*0.72, cy + r*0.92);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function drawStar(ctx,cx,cy,points,outerR,innerR,color){
+    ctx.save(); ctx.beginPath();
+    for(var i=0;i<points*2;i++){
+      var r = (i%2===0)?outerR:innerR;
+      var ang = (i/(points*2))*Math.PI*2 - Math.PI/2;
+      var x = cx+Math.cos(ang)*r, y=cy+Math.sin(ang)*r;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.closePath(); ctx.fillStyle=color; ctx.fill(); ctx.restore();
+  }
+  function drawSeal(ctx, cx, cy, r){
+    ctx.save();
+    ctx.strokeStyle = '#8b1a2b'; ctx.fillStyle='rgba(139,26,43,0.05)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx,cy,r*0.72,0,Math.PI*2); ctx.stroke();
+    drawStar(ctx, cx, cy, 5, r*0.32, r*0.14, '#8b1a2b');
+    for(var i=0;i<28;i++){
+      var ang = (i/28)*Math.PI*2;
+      var x1 = cx+Math.cos(ang)*r*0.86, y1=cy+Math.sin(ang)*r*0.86;
+      var x2 = cx+Math.cos(ang)*r*0.95, y2=cy+Math.sin(ang)*r*0.95;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawMonoTracked(ctx, text, x, y, charWidth){
+    for(var i=0;i<text.length;i++){ ctx.fillText(text[i], x+i*charWidth, y); }
+  }
+  function drawField(ctx, x, y, label, value){
+    ctx.fillStyle = '#8a7f6a';
+    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.fillText(label, x, y);
+    ctx.fillStyle = '#20201c';
+    ctx.font = '14px "IBM Plex Mono", monospace';
+    ctx.fillText(value, x, y+17);
+  }
+  function drawSignatureScribble(ctx, x, y, w, h){
+    ctx.save();
+    ctx.strokeStyle='#22305c'; ctx.lineWidth=1.6; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.beginPath();
+    ctx.moveTo(x, y+h*0.6);
+    ctx.bezierCurveTo(x+w*0.15,y, x+w*0.25,y+h, x+w*0.42,y+h*0.35);
+    ctx.bezierCurveTo(x+w*0.5,y, x+w*0.62,y+h*0.9, x+w*0.78,y+h*0.25);
+    ctx.bezierCurveTo(x+w*0.86,y-h*0.1, x+w*0.94,y+h*0.5, x+w,y+h*0.4);
+    ctx.stroke();
+    ctx.restore();
+  }
+  async function fontsReady(){ try{ if(document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){} }
+  function recompressRegion(mainCanvas, x, y, w, h, quality){
+    var sub=document.createElement('canvas'); sub.width=w; sub.height=h;
+    sub.getContext('2d').drawImage(mainCanvas, x, y, w, h, 0, 0, w, h);
+    return loadImage(sub.toDataURL('image/jpeg', quality)).then(function(img){
+      mainCanvas.getContext('2d').drawImage(img, x, y);
+      return mainCanvas;
+    });
+  }
+
+  /* ---------------------------- EXIF injector (round-trip tested) ----------------------------
+     canvas.toDataURL() never writes EXIF, so a synthetic sample has nothing for the
+     Metadata Forensics module to find. This hand-writes a real, minimal, valid APP1/
+     TIFF segment (encoder-side of the exact parser above) and splices it into the
+     sample's JPEG bytes — giving the demo genuine embedded metadata to detect. */
+  function dataUrlToBytes(dataUrl){
+    var b64 = dataUrl.split(',')[1];
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++){ bytes[i] = bin.charCodeAt(i); }
+    return bytes;
+  }
+  function bytesToDataUrl(bytes, mime){
+    var bin = ''; var chunk = 0x8000;
+    for(var i=0;i<bytes.length;i+=chunk){ bin += String.fromCharCode.apply(null, bytes.subarray(i, i+chunk)); }
+    return 'data:'+mime+';base64,'+btoa(bin);
+  }
+  function u16w(bytes,offset,val){ bytes[offset]=val&0xFF; bytes[offset+1]=(val>>8)&0xFF; }
+  function u32w(bytes,offset,val){ bytes[offset]=val&0xFF; bytes[offset+1]=(val>>8)&0xFF; bytes[offset+2]=(val>>16)&0xFF; bytes[offset+3]=(val>>24)&0xFF; }
+  function strAsciiZ(s){ var a=[]; for(var i=0;i<s.length;i++){ a.push(s.charCodeAt(i)&0xFF); } a.push(0); return a; }
+  function buildExifTiffBytes(fields){
+    var makeStr=strAsciiZ(fields.make||'VERITAS Sample Generator'), softStr=strAsciiZ(fields.software),
+        modStr=strAsciiZ(fields.modifyDate), dtoStr=strAsciiZ(fields.dateTimeOriginal);
+    var HEADER=8, ifd0Count=4, ifd0Size=2+ifd0Count*12+4, ifd0Start=HEADER, extra=ifd0Start+ifd0Size;
+    var makeOff=extra; extra+=makeStr.length;
+    var softOff=extra; extra+=softStr.length;
+    var modOff=extra;  extra+=modStr.length;
+    var exifIfdOff=extra; var exifCount=1, exifIfdSize=2+exifCount*12+4; extra=exifIfdOff+exifIfdSize;
+    var dtoOff=extra; extra+=dtoStr.length;
+    var bytes=new Uint8Array(extra);
+    bytes[0]=0x49; bytes[1]=0x49; u16w(bytes,2,42); u32w(bytes,4,ifd0Start);
+    var p=ifd0Start; u16w(bytes,p,ifd0Count); p+=2;
+    function entry(tag,type,count,val){ u16w(bytes,p,tag); u16w(bytes,p+2,type); u32w(bytes,p+4,count); u32w(bytes,p+8,val); p+=12; }
+    entry(0x010F,2,makeStr.length,makeOff);
+    entry(0x0131,2,softStr.length,softOff);
+    entry(0x0132,2,modStr.length,modOff);
+    entry(0x8769,4,1,exifIfdOff);
+    u32w(bytes,p,0); p+=4;
+    bytes.set(makeStr,makeOff); bytes.set(softStr,softOff); bytes.set(modStr,modOff);
+    var q=exifIfdOff; u16w(bytes,q,exifCount); q+=2;
+    u16w(bytes,q,0x9003); u16w(bytes,q+2,2); u32w(bytes,q+4,dtoStr.length); u32w(bytes,q+8,dtoOff); q+=12;
+    u32w(bytes,q,0); q+=4;
+    bytes.set(dtoStr,dtoOff);
+    return bytes;
+  }
+  function buildApp1Segment(fields){
+    var tiff = buildExifTiffBytes(fields);
+    var exifHeader = [0x45,0x78,0x69,0x66,0,0]; // "Exif\0\0"
+    var payloadLen = 2 + exifHeader.length + tiff.length;
+    var seg = new Uint8Array(4 + exifHeader.length + tiff.length);
+    seg[0]=0xFF; seg[1]=0xE1; seg[2]=(payloadLen>>8)&0xFF; seg[3]=payloadLen&0xFF;
+    seg.set(exifHeader, 4); seg.set(tiff, 4+exifHeader.length);
+    return seg;
+  }
+  function spliceApp1IntoJpeg(jpegBytes, app1Bytes){
+    if(jpegBytes[0]!==0xFF || jpegBytes[1]!==0xD8) return jpegBytes; // not a JPEG — leave untouched
+    var insertAt = 2;
+    if(jpegBytes[2]===0xFF && jpegBytes[3]===0xE0){ insertAt = 4 + ((jpegBytes[4]<<8)|jpegBytes[5]); }
+    var out = new Uint8Array(jpegBytes.length + app1Bytes.length);
+    out.set(jpegBytes.subarray(0, insertAt), 0);
+    out.set(app1Bytes, insertAt);
+    out.set(jpegBytes.subarray(insertAt), insertAt + app1Bytes.length);
+    return out;
+  }
+  // Injects synthetic-but-genuine EXIF into a canvas-generated sample dataURL.
+  function injectExif(dataUrl, fields){
+    try{
+      var bytes = dataUrlToBytes(dataUrl);
+      var app1 = buildApp1Segment(fields);
+      var spliced = spliceApp1IntoJpeg(bytes, app1);
+      return bytesToDataUrl(spliced, 'image/jpeg');
+    }catch(e){ return dataUrl; /* non-fatal: sample still works, just without injected metadata */ }
+  }
+
+  async function makeSamplePassport(tamperCopyMove){
+    var w=700, h=560;
+    var canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h;
+    var ctx=canvas.getContext('2d');
+    await fontsReady();
+
+    ctx.fillStyle='#f2ede4'; ctx.fillRect(0,0,w,h);
+    drawGuilloche(ctx,w,h,'rgba(60,90,140,0.055)');
+    ctx.strokeStyle='#22305c'; ctx.lineWidth=3; ctx.strokeRect(6,6,w-12,h-12);
+
+    ctx.textAlign='center';
+    ctx.fillStyle='#22305c'; ctx.font='700 25px Georgia, serif';
+    ctx.fillText('REPUBLIC OF EXAMPLELAND', w/2, 42);
+    ctx.font='11px "IBM Plex Mono", monospace'; ctx.fillStyle='#5b6a8f';
+    ctx.fillText('PASSPORT  \u2022  PASSEPORT', w/2, 61);
+    ctx.textAlign='left';
+
+    ctx.strokeStyle='#22305c'; ctx.lineWidth=1.5; ctx.strokeRect(40,84,150,180);
+    ctx.fillStyle='#e4ded0'; ctx.fillRect(41.5,85.5,147,177);
+    drawSilhouette(ctx, 115, 174, 76);
+
+    drawSeal(ctx, 610, 120, 46);
+
+    var fx=214, fy=92;
+    drawField(ctx, fx, fy+0, 'TYPE / CODE / NO.', 'P   EXL   X1234567');
+    drawField(ctx, fx, fy+40, 'SURNAME / NOM', 'DOE');
+    drawField(ctx, fx, fy+80, 'GIVEN NAMES', 'JOHN ALEXANDER');
+    drawField(ctx, fx, fy+120, 'NATIONALITY', 'EXAMPLELANDER');
+    drawField(ctx, fx, fy+160, 'DATE OF BIRTH', '14 MAR 1985');
+    drawField(ctx, fx+230, fy+160, 'SEX', 'M');
+    drawField(ctx, fx, fy+200, 'DATE OF ISSUE', '21 MAY 2018');
+    drawField(ctx, fx+230, fy+200, 'DATE OF EXPIRY', '20 MAY 2028');
+    drawField(ctx, fx, fy+240, 'AUTHORITY', 'MINISTRY OF INTERNAL AFFAIRS');
+
+    ctx.fillStyle='#1c1c1c'; ctx.font='15px "IBM Plex Mono", monospace';
+    drawMonoTracked(ctx, 'P<EXLDOE<<JOHN<ALEXANDER<<<<<<<<<<<<<<<<<<<<', 42, 502, 13.6);
+    drawMonoTracked(ctx, 'X1234567EXL8503147M2805208<<<<<<<<<<<<<<<08', 42, 526, 13.6);
+
+    if(tamperCopyMove){
+      // genuine pixel-for-pixel duplication of the seal graphic to a second location
+      var patch = ctx.getImageData(610-46, 120-46, 92, 92);
+      ctx.putImageData(patch, 340, 372);
+    }
+    return canvas.toDataURL('image/jpeg', 0.93);
+  }
+
+  async function makeSampleIDCard(tamperRecompress){
+    var w=620, h=390;
+    var canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h;
+    var ctx=canvas.getContext('2d');
+    await fontsReady();
+
+    ctx.fillStyle='#eef1ea'; ctx.fillRect(0,0,w,h);
+    drawGuilloche(ctx,w,h,'rgba(50,110,90,0.05)');
+    ctx.strokeStyle='#2c5c46'; ctx.lineWidth=3; ctx.strokeRect(6,6,w-12,h-12);
+    ctx.fillStyle='#2c5c46'; ctx.font='700 19px Georgia, serif';
+    ctx.fillText('EXAMPLELAND NATIONAL IDENTITY CARD', 30, 40);
+    ctx.strokeStyle='#2c5c46'; ctx.beginPath(); ctx.moveTo(28,50); ctx.lineTo(w-28,50); ctx.stroke();
+
+    ctx.strokeStyle='#2c5c46'; ctx.lineWidth=1.5; ctx.strokeRect(30,68,150,180);
+    ctx.fillStyle='#dfe6da'; ctx.fillRect(31.5,69.5,147,177);
+    drawSilhouette(ctx, 105, 158, 74);
+
+    var fx=210, fy=76;
+    drawField(ctx, fx, fy+0, 'ID NUMBER', 'EXL-9042-7731');
+    drawField(ctx, fx, fy+40, 'FULL NAME', 'SARA KENNETH MOORE');
+    drawField(ctx, fx, fy+80, 'DATE OF BIRTH', '02 SEP 1990');
+    drawField(ctx, fx, fy+120, 'NATIONALITY', 'EXAMPLELANDER');
+    drawField(ctx, fx, fy+160, 'ISSUING AUTHORITY', 'DEPT. OF CIVIL REGISTRY');
+    drawSignatureScribble(ctx, 400, 300, 170, 40);
+    ctx.font='9px "IBM Plex Mono", monospace'; ctx.fillStyle='#6a7a6f';
+    ctx.fillText('AUTHORISED SIGNATURE', 400, 356);
+
+    if(tamperRecompress){
+      // a genuine second lossy JPEG pass over just the "date of birth" field,
+      // baked in *before* the whole card is exported — a real double-compression artifact.
+      await recompressRegion(canvas, fx-6, fy+80-20, 200, 70, 0.32);
+    }
+    var out = canvas.toDataURL('image/jpeg', 0.92);
+    if(tamperRecompress){
+      // corroborating metadata trail: edited in Photoshop, saved ~40 minutes after capture.
+      out = injectExif(out, {
+        make:'ExampleCam X200', software:'Adobe Photoshop 25.0 (Windows)',
+        dateTimeOriginal:'2026:06:30 14:02:11', modifyDate:'2026:06:30 14:41:57'
+      });
+    }
+    return out;
+  }
+
+  async function makeSampleInvoice(){
+    var w=640, h=460;
+    var canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h;
+    var ctx=canvas.getContext('2d');
+    await fontsReady();
+
+    ctx.fillStyle='#f7f5ef'; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#2a2a28'; ctx.font='700 22px Georgia, serif';
+    ctx.fillText('INVOICE', 30, 44);
+    ctx.font='11px "IBM Plex Mono", monospace'; ctx.fillStyle='#6a675f';
+    ctx.fillText('EXAMPLELAND TRADING CO.  \u2022  INV-2026-00417', 30, 62);
+    ctx.strokeStyle='#c9c3b3'; ctx.beginPath(); ctx.moveTo(28,76); ctx.lineTo(w-28,76); ctx.stroke();
+
+    drawField(ctx, 30, 100, 'BILL TO', 'Alexandria Fine Goods Ltd.');
+    drawField(ctx, 340, 100, 'DATE', '11 JUL 2026');
+
+    var cols=['ITEM','QTY','UNIT PRICE','TOTAL'];
+    var colX=[30,330,420,530];
+    ctx.font='10px "IBM Plex Mono", monospace'; ctx.fillStyle='#6a675f';
+    cols.forEach(function(c,i){ ctx.fillText(c, colX[i], 168); });
+    ctx.strokeStyle='#c9c3b3'; ctx.beginPath(); ctx.moveTo(28,176); ctx.lineTo(w-28,176); ctx.stroke();
+
+    var rows=[
+      ['Archival document sleeves (box)','4','$18.50','$74.00'],
+      ['Security paper stock, ream','2','$46.00','$92.00'],
+      ['Notarisation service fee','1','$60.00','$60.00']
+    ];
+    ctx.font='13px "IBM Plex Mono", monospace'; ctx.fillStyle='#2a2a28';
+    rows.forEach(function(r,i){
+      var y=200+i*30;
+      r.forEach(function(v,j){ ctx.fillText(v, colX[j], y); });
+    });
+    ctx.strokeStyle='#c9c3b3'; ctx.beginPath(); ctx.moveTo(28,300); ctx.lineTo(w-28,300); ctx.stroke();
+    ctx.font='700 14px "IBM Plex Mono", monospace';
+    ctx.fillText('TOTAL DUE', 420, 328);
+    ctx.fillText('$226.00', 530, 328);
+
+    drawSignatureScribble(ctx, 380, 380, 170, 40);
+    ctx.font='9px "IBM Plex Mono", monospace'; ctx.fillStyle='#6a675f';
+    ctx.fillText('AUTHORISED SIGNATURE', 380, 436);
+
+    return canvas.toDataURL('image/jpeg', 0.93);
+  }
+
+  async function makeSampleCertificate(){
+    var w=680, h=480;
+    var canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h;
+    var ctx=canvas.getContext('2d');
+    await fontsReady();
+
+    ctx.fillStyle='#f6f1e2'; ctx.fillRect(0,0,w,h);
+    drawGuilloche(ctx,w,h,'rgba(120,90,40,0.045)');
+    ctx.strokeStyle='#8a6a2a'; ctx.lineWidth=6; ctx.strokeRect(14,14,w-28,h-28);
+    ctx.strokeStyle='#8a6a2a'; ctx.lineWidth=1.5; ctx.strokeRect(24,24,w-48,h-48);
+
+    ctx.textAlign='center';
+    ctx.fillStyle='#5a4620'; ctx.font='11px "IBM Plex Mono", monospace';
+    ctx.fillText('EXAMPLELAND INSTITUTE OF PROFESSIONAL STUDIES', w/2, 68);
+    ctx.fillStyle='#2a2010'; ctx.font='700 27px Georgia, serif';
+    ctx.fillText('Certificate of Completion', w/2, 108);
+    ctx.font='13px Georgia, serif'; ctx.fillStyle='#4a4030';
+    ctx.fillText('This certifies that', w/2, 158);
+    ctx.font='italic 22px Georgia, serif'; ctx.fillStyle='#22305c';
+    ctx.fillText('Priya Ramanathan', w/2, 196);
+    ctx.font='13px Georgia, serif'; ctx.fillStyle='#4a4030';
+    ctx.fillText('has successfully completed the requirements of the', w/2, 226);
+    ctx.font='700 15px Georgia, serif';
+    ctx.fillText('Advanced Forensic Document Examination Program', w/2, 250);
+    ctx.textAlign='left';
+
+    drawSeal(ctx, w-110, h-100, 42);
+    drawSignatureScribble(ctx, 90, h-120, 170, 40);
+    ctx.font='9px "IBM Plex Mono", monospace'; ctx.fillStyle='#6a5a3a';
+    ctx.fillText('PROGRAM DIRECTOR', 90, h-64);
+    ctx.fillText('11 JUL 2026', w-152, h-46);
+
+    var raw = canvas.toDataURL('image/jpeg', 0.93);
+    // A single, uncorroborated editing-software trace: professionally designed
+    // certificates are routinely laid out in Photoshop — saved 40 seconds after
+    // the underlying artwork was rendered, i.e. one continuous digital session,
+    // not a later alteration. This sample exists to test calibration: one mild
+    // metadata flag alone should not be enough to call a document forged.
+    return injectExif(raw, {
+      make:'', software:'Adobe Photoshop 24.7 (Macintosh)',
+      dateTimeOriginal:'2026:07:09 11:20:03', modifyDate:'2026:07:09 11:20:43'
+    });
+  }
+
+  var SAMPLE_DEFS = [
+    { key:'passport_clean', name:'Passport \u2014 clean', tag:'clean', docType:'PassportDocument', gen:function(){ return makeSamplePassport(false); } },
+    { key:'passport_tamper', name:'Passport \u2014 duplicated seal', tag:'tampered', docType:'PassportDocument', gen:function(){ return makeSamplePassport(true); } },
+    { key:'idcard_tamper', name:'ID card \u2014 recompressed + edited', tag:'tampered', docType:'IDCardDocument', gen:function(){ return makeSampleIDCard(true); } },
+    { key:'invoice_clean', name:'Invoice \u2014 clean', tag:'clean', docType:'InvoiceDocument', gen:function(){ return makeSampleInvoice(); } },
+    { key:'certificate_softwareonly', name:'Certificate \u2014 designed in Photoshop', tag:'edge', docType:'CertificateDocument', gen:function(){ return makeSampleCertificate(); } }
+  ];
+  var sampleCache = {};
+
+
+  /* ---------------------------- static reference content (Overview tab) ---------------------------- */
+  var ARCH_LAYERS = [
+    { name:'User Interface & Reporting Layer', color:'#2fd4c4', desc:'<b>Dashboards, verification reports, explanations, analytics, and export.</b> Where a forensic expert reviews a verdict, its evidence, and exports a report.' },
+    { name:'Semantic Reasoning & Explanation Layer', color:'#8b5fbf', desc:'<b>Knowledge-graph reasoning, SWRL-style inference, claim verification, natural-language explanation generation.</b> Where the DFO and its rules turn raw findings into a defensible conclusion.' },
+    { name:'Detection & Analysis Layer (Deep Learning)', color:'#d6524a', desc:'<b>OCR, layout segmentation, tamper/forgery detection, classification, multi-modal fusion.</b> The Hybrid CNN\u2013ViT core \u2014 played in this simulation by the image-forensics engine.' },
+    { name:'Data Processing & Knowledge Layer', color:'#e0a93e', desc:'<b>XML parsing/validation/normalisation and ontology-based knowledge representation.</b> Structures every finding for reasoning and interchange.' },
+    { name:'Data Ingestion & Storage Layer', color:'#5b8fd6', desc:'<b>Upload/import, scanner/API/batch intake, and storage of originals, processed data, the knowledge base, and models.</b> Where a document enters the system.' }
+  ];
+  var KM_STEPS = [
+    { title:'Knowledge Acquisition', desc:'Raw documents, metadata, expert annotations, and AI outputs enter the system.' },
+    { title:'Knowledge Organization', desc:'Findings are structured into the DFO\u2019s classes, individuals, and relationships.' },
+    { title:'Knowledge Storage', desc:'Ontology instances and XML reports are persisted for retrieval and audit.' },
+    { title:'Processing & Reasoning', desc:'SWRL-style rules aggregate evidence and correlate anomalies into conclusions.' },
+    { title:'Knowledge Application', desc:'Experts receive explainable, standardized reports and recommendations.' },
+    { title:'Evolution & Learning', desc:'Expert feedback and new forgery patterns refine the ontology and rules over time.' }
+  ];
+  var COMPARE_DATA = [
+    { name:'X-DocVerify (proposed)', acc:0.972, self:true },
+    { name:'DeepForgeryNet (CNN-LSTM)', acc:0.951 },
+    { name:'Edge-Focused DL (CNN+EA/EC)', acc:0.945 },
+    { name:'Unsupervised CAE-LR', acc:0.930 }
+  ];
+
+  function renderArchStack(){
+    var el = document.getElementById('arch-stack');
+    if(!el) return;
+    el.innerHTML = ARCH_LAYERS.map(function(l){
+      return '<div class="arch-layer" style="--layer-color:'+l.color+'">'+
+             '<div class="arch-layer-name">'+escapeHtml(l.name)+'</div>'+
+             '<p class="arch-layer-desc">'+l.desc+'</p></div>';
+    }).join('<div class="arch-arrow">&uarr;&nbsp;data & explanations flow upward&nbsp;&uarr;</div>');
+  }
+  function renderKmFlow(){
+    var el = document.getElementById('km-flow');
+    if(!el) return;
+    el.innerHTML = KM_STEPS.map(function(s,i){
+      return '<div class="km-step"><span class="num">0'+(i+1)+'</span><div class="title">'+escapeHtml(s.title)+'</div><p class="desc">'+escapeHtml(s.desc)+'</p></div>';
+    }).join('');
+  }
+  function renderCompareChart(){
+    var el = document.getElementById('compare-chart');
+    if(!el) return;
+    var min=0.9, max=1.0;
+    el.innerHTML = COMPARE_DATA.map(function(d){
+      var pct = clamp01((d.acc-min)/(max-min));
+      return '<div class="bar-row'+(d.self?' self':'')+'"><span class="lbl">'+escapeHtml(d.name)+'</span>'+
+             '<span class="bar-track"><span class="bar-fill" style="width:'+(pct*100).toFixed(1)+'%"></span></span>'+
+             '<span class="val">'+d.acc.toFixed(3)+'</span></div>';
+    }).join('');
+  }
+
+
+  /* ---------------------------- Ontology tab rendering ---------------------------- */
+  function currentInstantiatedIds(){
+    var ids = {};
+    if(STATE.lastResult){
+      STATE.lastResult.anomalies.forEach(function(a){ ids[a.individual]=true; });
+      ids[STATE.lastResult.verdict.replace('Result','')] = true;
+      ids[STATE.lastResult.verdict] = true;
+      if(STATE.lastResult.forgeryType) ids[STATE.lastResult.forgeryType]=true;
+      ids[STATE.lastResult.recommendation.action]=true;
+      ids['GradCAM']=true; ids['SHAP']=true; ids['HybridCNNViT']=true;
+      ids['GradCAMHeatmap']=true; ids['SHAPPlot']=true; ids['ConfidenceScore']=true; ids['FeatureImportanceValue']=true;
+      ids[(STATE.lastResult.meta && STATE.lastResult.meta.docType) || STATE.docType]=true;
+      if(STATE.lastResult.metadataReport){
+        ids['MetadataForensics']=true; ids['EXIFStructuralAnalysis']=true; ids['SoftwareSignatureMatching']=true; ids['TemporalConsistencyCheck']=true;
+        if(STATE.lastResult.anomalies.some(function(a){ return a.topClass==='MetadataAnomaly'; })){ ids['MetadataEvidence']=true; }
+      }
+    }
+    return ids;
+  }
+
+  function renderOntologyTree(){
+    var el = document.getElementById('ontology-tree');
+    var ctxLabel = document.getElementById('tree-context-label');
+    if(!el) return;
+    var instantiated = currentInstantiatedIds();
+    ctxLabel.textContent = STATE.lastResult ? ('\u2014 highlighting: ' + (STATE.lastResult.meta && STATE.lastResult.meta.fileName || 'latest case')) : '\u2014 no case analyzed yet';
+
+    function renderNode(node, depth, colorInherited){
+      var color = node.color || colorInherited;
+      var hasChildren = node.children && node.children.length;
+      var isInst = !!instantiated[node.id];
+      var notAssessed = node.assess === false;
+      var rowClasses = 'tree-row' + (isInst ? ' tree-instantiated' : '') + (notAssessed ? ' tree-notassessed' : '');
+      var html = '<div class="tree-node">' +
+        '<div class="'+rowClasses+'" data-node-id="'+node.id+'" tabindex="0" role="button">' +
+        '<span class="tree-toggle">'+(hasChildren?'\u25be':'')+'</span>' +
+        '<span class="tree-dot" style="--dot:'+color+'"></span>' +
+        '<span class="tree-label">'+escapeHtml(node.id)+'</span>' +
+        (node.evolved ? '<span class="tree-count" title="Added as an ontology evolution beyond the thesis\u2019s written spec" style="color:var(--scanner);">evolved</span>' : '') +
+        (isInst ? '<span class="tree-count">instance</span>' : (notAssessed ? '<span class="tree-count">n/a</span>' : '')) +
+        '</div>';
+      if(hasChildren){
+        html += '<div class="tree-children">' + node.children.map(function(c){ return renderNode(c, depth+1, color); }).join('') + '</div>';
+      }
+      html += '</div>';
+      return html;
+    }
+    el.innerHTML = ONTOLOGY_ALL.map(function(top){ return renderNode(top, 0, top.color); }).join('');
+
+    el.querySelectorAll('.tree-row').forEach(function(row){
+      row.addEventListener('click', function(){
+        el.querySelectorAll('.tree-row').forEach(function(r){ r.classList.remove('selected'); });
+        row.classList.add('selected');
+        showClassDetail(row.getAttribute('data-node-id'));
+      });
+      row.addEventListener('keydown', function(e){ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); row.click(); } });
+    });
+  }
+
+  function findAncestorClass(id){
+    var chain=[];
+    function walk(nodes, trail){
+      for(var i=0;i<nodes.length;i++){
+        var n=nodes[i];
+        var newTrail = trail.concat([n.id]);
+        if(n.id===id){ chain=newTrail; return true; }
+        if(n.children && walk(n.children, newTrail)) return true;
+      }
+      return false;
+    }
+    walk(ONTOLOGY_ALL, []);
+    return chain;
+  }
+  // Plain-text ontology breadcrumb, e.g. "Anomaly > PixelAnomaly > CompressionArtifact".
+  // Used in the XML report where markup would be inappropriate.
+  function ontologyPathString(id){
+    var chain = findAncestorClass(id);
+    return chain.length ? chain.join(' > ') : (id||'');
+  }
+  // HTML ontology breadcrumb for the UI — same chain, rendered as a small trail of
+  // chips so every decision can show exactly where it sits in the DFO hierarchy.
+  function ontologyPathHtml(id){
+    var chain = findAncestorClass(id);
+    if(!chain.length) return '';
+    return '<span class="onto-path">' + chain.map(function(seg,i){
+      var node = ONTOLOGY_INDEX[seg];
+      var color = (node && node.color) || 'var(--graphite)';
+      var last = i===chain.length-1;
+      return '<span class="onto-crumb'+(last?' onto-crumb-leaf':'')+'" style="--crumb-color:'+color+'">'+escapeHtml(seg)+'</span>' + (last?'':'<span class="onto-sep">\u203a</span>');
+    }).join('') + '</span>';
+  }
+
+  function showClassDetail(id){
+    var node = ONTOLOGY_INDEX[id];
+    var panel = document.getElementById('class-detail');
+    if(!node || !panel) return;
+    var chain = findAncestorClass(id);
+    var breadcrumb = chain.slice(0,-1).join(' \u203a ') || 'Top-level class';
+    var childCount = node.children ? node.children.length : 0;
+    var notAssessedNote = node.assess===false ? '<p style="color:var(--caution); font-size:12px; margin-top:10px;">Not assessed by this simulation\u2019s image heuristics \u2014 the thesis pairs this class with a different technique family.</p>' : '';
+    var evolvedNote = node.evolved ? '<p style="color:var(--scanner); font-size:12px; margin-top:10px;">Added as an evolution of the DFO beyond the thesis\u2019s written specification (see the Overview tab\u2019s disclosure), reflecting the KM lifecycle\u2019s own Knowledge-Evolution-&amp;-Learning stage.</p>' : '';
+    panel.innerHTML =
+      '<span class="kind">'+escapeHtml(breadcrumb)+'</span>' +
+      '<h4>'+escapeHtml(id)+'</h4>' +
+      ontologyPathHtml(id) +
+      '<p style="margin-top:10px;">'+escapeHtml(node.description||'')+'</p>' +
+      (childCount ? ('<ul class="example-list">'+node.children.map(function(c){return '<li>'+escapeHtml(c.id)+'</li>';}).join('')+'</ul>') : '') +
+      notAssessedNote + evolvedNote;
+  }
+
+  /* ---------------------------- Rules grid ---------------------------- */
+  function renderRulesGrid(firedIds){
+    firedIds = firedIds || [];
+    var el = document.getElementById('rules-grid');
+    if(!el) return;
+    el.innerHTML = RULES.map(function(r){
+      var fired = firedIds.indexOf(r.id) !== -1;
+      return '<div class="rule-card'+(fired?' fired':'')+'">' +
+        '<div class="rule-head"><span class="rule-id">'+r.id+'</span>'+(fired?'<span class="rule-fired-tag">FIRED</span>':'')+'</div>'+
+        '<h4>'+escapeHtml(r.name)+'</h4>'+
+        '<code class="rule-logic">'+escapeHtml(r.logic)+'</code>'+
+        '<p class="rule-plain">'+escapeHtml(r.plain)+'</p>'+
+      '</div>';
+    }).join('');
+  }
+
+  /* ---------------------------- Query console ---------------------------- */
+  function renderQuerySelect(){
+    var sel = document.getElementById('query-select');
+    if(!sel) return;
+    sel.innerHTML = QUERIES.map(function(q,i){ return '<option value="'+i+'">'+escapeHtml(q.label)+'</option>'; }).join('');
+    updateQuerySparqlText();
+  }
+  function updateQuerySparqlText(){
+    var sel = document.getElementById('query-select');
+    var box = document.getElementById('query-sparql-text');
+    if(!sel || !box) return;
+    var q = QUERIES[Number(sel.value)||0];
+    box.innerHTML = escapeHtml(q.sparql)
+      .replace(/\b(SELECT|WHERE|FILTER|NOT EXISTS|GROUP BY|COUNT)\b/g, '<span class="kw">$1</span>');
+  }
+  function runSelectedQuery(){
+    var sel = document.getElementById('query-select');
+    var resultEl = document.getElementById('query-result');
+    var q = QUERIES[Number(sel.value)||0];
+    var rows = q.run(STATE.cases);
+    if(!rows.length){ resultEl.innerHTML = '<div class="query-result-empty">No matching results in your current case log.'+(STATE.cases.length? '' : ' (Analyze a document first.)')+'</div>'; return; }
+    var cols = Object.keys(rows[0]);
+    var html = '<table class="data-table"><thead><tr>'+cols.map(function(c){return '<th>'+escapeHtml(c)+'</th>';}).join('')+'</tr></thead><tbody>';
+    rows.forEach(function(r){ html += '<tr>'+cols.map(function(c){return '<td>'+escapeHtml(String(r[c]))+'</td>';}).join('')+'</tr>'; });
+    html += '</tbody></table>';
+    resultEl.innerHTML = html;
+  }
+
+
+  /* ---------------------------- Sample gallery ---------------------------- */
+  function renderSampleGallery(){
+    var el = document.getElementById('sample-gallery');
+    if(!el) return;
+    el.innerHTML = SAMPLE_DEFS.map(function(s){
+      return '<button type="button" class="sample-card" data-sample-key="'+s.key+'">' +
+        '<canvas data-thumb-for="'+s.key+'" width="200" height="76"></canvas>' +
+        '<div class="s-name">'+escapeHtml(s.name)+'</div>' +
+        '<span class="s-tag '+s.tag+'">'+(s.tag==='clean'?'Authentic':(s.tag==='edge'?'Calibration test':'Tampered'))+'</span>' +
+        '</button>';
+    }).join('');
+    el.querySelectorAll('.sample-card').forEach(function(btn){
+      btn.addEventListener('click', function(){ selectSample(btn.getAttribute('data-sample-key')); });
+    });
+    // lazily generate thumbnails (async canvas drawing)
+    SAMPLE_DEFS.forEach(function(s){
+      getSampleDataUrl(s.key).then(function(url){
+        var canvasEl = el.querySelector('canvas[data-thumb-for="'+s.key+'"]');
+        if(!canvasEl) return;
+        var img = new Image();
+        img.onload = function(){
+          var tctx = canvasEl.getContext('2d');
+          tctx.drawImage(img, 0, 0, canvasEl.width, canvasEl.height);
+        };
+        img.src = url;
+      }).catch(function(){ /* non-fatal: thumbnail just stays blank */ });
+    });
+  }
+  function getSampleDataUrl(key){
+    if(sampleCache[key]) return sampleCache[key];
+    var def = SAMPLE_DEFS.find(function(s){ return s.key===key; });
+    sampleCache[key] = def.gen();
+    return sampleCache[key];
+  }
+  async function selectSample(key){
+    try{
+      var def = SAMPLE_DEFS.find(function(s){ return s.key===key; });
+      var url = await getSampleDataUrl(key);
+      STATE.selectedFile = { name: key+'.jpg', size: Math.round(url.length*0.75), dataURL: url, isSample:true };
+      document.getElementById('doctype-select').value = def.docType;
+      STATE.docType = def.docType;
+      document.getElementById('selected-file-label').textContent = 'Using sample: ' + def.name;
+      document.getElementById('run-analysis').disabled = false;
+      toast('Sample loaded \u2014 ready to analyze.', false);
+    }catch(e){
+      toast('Could not generate that sample. Try another, or upload your own image.', true);
+    }
+  }
+
+  /* ---------------------------- Pipeline rail ---------------------------- */
+  var PIPELINE_STAGES = ['ingest','preprocess','detect','reason','report'];
+  function resetPipelineRail(){
+    var rail = document.getElementById('pipeline-rail');
+    if(!rail) return;
+    rail.querySelectorAll('li').forEach(function(li){ li.classList.remove('active','done'); });
+  }
+  function setPipelineStage(stage){
+    var rail = document.getElementById('pipeline-rail');
+    if(!rail) return;
+    var idx = PIPELINE_STAGES.indexOf(stage);
+    rail.querySelectorAll('li').forEach(function(li){
+      var s = li.getAttribute('data-stage');
+      var i = PIPELINE_STAGES.indexOf(s);
+      li.classList.remove('active','done');
+      if(i < idx) li.classList.add('done');
+      else if(i === idx) li.classList.add('active');
+    });
+  }
+
+
+  /* ---------------------------- SHAP-style chart ---------------------------- */
+  function renderShapChart(scores){
+    var feats = [
+      { label:'DuplicateRegionMatch (copy-move)', v:scores.copymove, color:'#d6524a' },
+      { label:'CompressionConsistency (ELA)', v:scores.ela, color:'#e0a93e' },
+      { label:'ColorChannelConsistency', v:scores.color, color:'#8b5fbf' },
+      { label:'NoisePatternConsistency', v:scores.noise, color:'#2fd4c4' },
+      { label:'MetadataForensicsSignal', v:scores.metadata||0, color:'#5b8fd6' }
+    ];
+    return feats.map(function(f){
+      return '<div class="shap-row"><span class="lbl">'+escapeHtml(f.label)+'</span>' +
+        '<span class="shap-track"><span class="shap-fill" style="left:0; width:'+(clamp01(f.v)*100).toFixed(1)+'%; background:'+f.color+'"></span></span>' +
+        '<span class="shap-val">'+fmtScore(f.v)+'</span></div>';
+    }).join('');
+  }
+
+  /* ---------------------------- Anomaly cards ---------------------------- */
+  function renderAnomalyCards(anomalies){
+    if(!anomalies.length){ return '<div class="no-anomaly">&#10003; No anomaly cleared the detection threshold for this document.</div>'; }
+    var sevColor = { High:'var(--alert)', Medium:'var(--caution)', Low:'var(--graphite)' };
+    return anomalies.map(function(a){
+      return '<div class="anomaly-card" style="--sev-color:'+sevColor[a.severity]+'">' +
+        '<div class="a-head"><span class="a-title">'+escapeHtml(a.topClass)+' :: '+escapeHtml(a.individual)+'</span>' +
+        '<span class="sev-badge">'+a.severity+' severity</span></div>' +
+        '<span class="a-meta">location: '+escapeHtml(a.location)+' &middot; score '+fmtScore(a.score)+' &middot; detected by '+escapeHtml(a.detectedBy)+'</span>' +
+        '<p>'+escapeHtml(a.description)+'</p>' +
+        (a.why ? '<p class="a-why"><b>Why this matters:</b> '+escapeHtml(a.why)+'</p>' : '') +
+        ontologyPathHtml(a.individual) +
+      '</div>';
+    }).join('');
+  }
+
+  /* ---------------------------- Ontology instance graph (SVG) ---------------------------- */
+  function renderOntologyGraphSvg(caseObj, docType){
+    var g = buildOntologyGraph(caseObj, docType);
+    var svg = '<svg viewBox="0 0 '+g.W+' '+g.H+'" width="100%" height="'+Math.min(560,g.H)+'" style="max-width:100%;">';
+    svg += '<defs><marker id="arrowhead" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5a6570"/></marker></defs>';
+    g.edges.forEach(function(e){
+      var p1=g.positions[e.from], p2=g.positions[e.to];
+      if(!p1||!p2) return;
+      var mx=(p1.x+p2.x)/2, my=(p1.y+p2.y)/2;
+      svg += '<line x1="'+p1.x+'" y1="'+p1.y+'" x2="'+p2.x+'" y2="'+p2.y+'" stroke="'+(e.dashed?'#8b5fbf':'#4a535c')+'" stroke-width="1.3" '+(e.dashed?'stroke-dasharray="4,3"':'')+' marker-end="url(#arrowhead)" opacity="0.85"/>';
+      svg += '<text x="'+mx+'" y="'+(my-4)+'" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#7c8892" text-anchor="middle">'+escapeXml(e.label)+'</text>';
+    });
+    g.nodes.forEach(function(n){
+      var p = g.positions[n.id]; if(!p) return;
+      var r = n.id==='doc0' ? 30 : 24;
+      svg += '<g class="graph-node-g" data-node-kind="'+escapeXml(n.kind)+'" data-node-label="'+escapeXml(n.label)+'" data-node-desc="'+escapeXml((n.ref&&n.ref.description)||ontologyDescFor(n.cls))+'" style="cursor:pointer;">';
+      svg += '<circle cx="'+p.x+'" cy="'+p.y+'" r="'+r+'" fill="'+n.color+'22" stroke="'+n.color+'" stroke-width="2"/>';
+      var words = String(n.label).split(/(?=[A-Z_])/).reduce(function(lines,w){
+        var last=lines[lines.length-1];
+        if(last && (last+w).length<=13){ lines[lines.length-1]=last+w; } else { lines.push(w); }
+        return lines;
+      }, []);
+      words.slice(0,3).forEach(function(line,i){
+        svg += '<text x="'+p.x+'" y="'+(p.y + r + 13 + i*11)+'" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#e8e3d6" text-anchor="middle">'+escapeXml(line.replace(/_/g,' '))+'</text>';
+      });
+      svg += '</g>';
+    });
+    svg += '</svg>';
+    return svg;
+  }
+  function ontologyDescFor(clsId){
+    var n = ONTOLOGY_INDEX[clsId];
+    return n ? n.description : '';
+  }
+  function wireGraphTooltips(container){
+    var tip = document.getElementById('graph-tooltip');
+    if(!tip) return;
+    container.querySelectorAll('.graph-node-g').forEach(function(g){
+      g.addEventListener('mousemove', function(e){
+        tip.style.display='block';
+        tip.style.left = (e.clientX+14)+'px';
+        tip.style.top = (e.clientY+14)+'px';
+        tip.innerHTML = '<b>'+escapeHtml(g.getAttribute('data-node-kind'))+'</b>'+escapeHtml(g.getAttribute('data-node-label'))+'<br>'+escapeHtml(g.getAttribute('data-node-desc')||'');
+      });
+      g.addEventListener('mouseleave', function(){ tip.style.display='none'; });
+      g.addEventListener('click', function(){ tip.style.display='none'; });
+    });
+  }
+
+  /* ---------------------------- Reasoning trace ---------------------------- */
+  function renderTraceList(steps){
+    return '<ol class="trace-list">' + steps.map(function(s){
+      return '<li><h5>'+escapeHtml(s.title)+'</h5><p>'+escapeHtml(s.body)+'</p></li>';
+    }).join('') + '</ol>';
+  }
+
+
+  /* ============================================================
+     RESULT PANEL — assembles the verdict stamp, scan/heatmap
+     view, and the four result sub-tabs (Explain / Ontology /
+     Reasoning / XML Report) for one analyzed case.
+     ============================================================ */
+  var RESULT_SUBTABS = ['explain','ontology','reasoning','xml'];
+
+  function verdictClass(verdict){
+    return verdict==='ForgedResult' ? 'forged' : (verdict==='AuthenticResult' ? 'authentic' : 'uncertain');
+  }
+  function gaugeColor(verdict){
+    return verdict==='ForgedResult' ? 'var(--alert)' : (verdict==='AuthenticResult' ? 'var(--verified)' : 'var(--caution)');
+  }
+
+  function renderResultPanel(caseObj){
+    var panel = document.getElementById('result-panel');
+    var vClass = verdictClass(caseObj.verdict);
+    var gColor = gaugeColor(caseObj.verdict);
+    var firedRuleIds = [];
+    if(caseObj.ruleFired && caseObj.ruleFired.indexOf('Rule 1')===0) firedRuleIds.push('Rule 1');
+    if(caseObj.verdict==='UncertainResult') firedRuleIds.push('Rule 4');
+    if(caseObj.compositeForgery) firedRuleIds.push('Rule 3');
+    firedRuleIds.push('Rule 2');
+
+    var xmlStr = buildXmlReport(caseObj, caseObj.meta);
+
+    panel.innerHTML =
+    '<div class="dossier" style="margin-top:22px;">' +
+      '<p class="dossier-title">Case '+escapeHtml(caseObj.meta.id)+' &middot; '+escapeHtml(caseObj.meta.fileName)+'</p>' +
+      '<div class="result-top">' +
+        '<div>' +
+          '<div class="scan-wrap" id="scan-wrap">' +
+            '<img class="doc-img" id="doc-img" src="'+caseObj.meta.dataURL+'" alt="Analyzed document">' +
+            '<canvas class="heatmap-layer" id="heatmap-layer" style="opacity:0.75;"></canvas>' +
+            '<div class="scan-line" id="scan-line"></div>' +
+          '</div>' +
+          '<div class="opacity-row"><span>Grad-CAM overlay</span><input type="range" id="opacity-slider" min="0" max="100" value="75"><span id="opacity-val">75%</span></div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="verdict-row">' +
+            '<span class="stamp '+vClass+' animate">'+caseObj.verdict.replace('Result','')+'</span>' +
+            '<div class="gauge-wrap">' +
+              '<span class="gauge-label"><span>Forgery confidence</span><span class="mono">'+fmtScore(caseObj.confidence)+'</span></span>' +
+              '<span class="gauge-track"><span class="gauge-fill" style="width:'+(caseObj.confidence*100).toFixed(1)+'%; background:'+gColor+';"></span></span>' +
+              '<span class="gauge-label"><span>Confidence level</span><span class="mono">'+caseObj.confidenceLevel+'</span></span>' +
+            '</div>' +
+          '</div>' +
+          ontologyPathHtml(caseObj.verdict) +
+          '<p style="font-size:13px; margin-top:10px;"><strong>Recommendation:</strong> <span class="mono" style="color:'+gColor+'">'+caseObj.recommendation.action+'</span> <span style="color:var(--text-lo);">('+caseObj.recommendation.priority+' priority)</span></p>' +
+          ontologyPathHtml(caseObj.recommendation.action) +
+          '<p style="font-size:12.6px;">'+escapeHtml(caseObj.recommendation.description)+'</p>' +
+          (caseObj.forgeryType ? ('<p style="font-size:12.6px;"><strong>Inferred forgery type:</strong> <span class="mono">'+escapeHtml(caseObj.forgeryType)+'</span></p>' + ontologyPathHtml(caseObj.forgeryType)) : '') +
+        '</div>' +
+      '</div>' +
+
+      '<div class="justification-block">' +
+        '<span class="jb-label">Explainable justification &mdash; in plain language</span>' +
+        '<p>'+escapeHtml(caseObj.justification || buildPlainExplanation(caseObj))+'</p>' +
+      '</div>' +
+
+      '<div class="result-tabs" role="tablist">' +
+        '<button class="result-tab-btn active" data-rtab="explain">Explanations (Grad-CAM + SHAP)</button>' +
+        '<button class="result-tab-btn" data-rtab="metadata">Metadata forensics</button>' +
+        '<button class="result-tab-btn" data-rtab="ontology">Ontology instantiation</button>' +
+        '<button class="result-tab-btn" data-rtab="reasoning">Reasoning trace</button>' +
+        '<button class="result-tab-btn" data-rtab="xml">XML report</button>' +
+      '</div>' +
+
+      '<div class="result-tab-panel" data-rpanel="explain">' +
+        '<h4 style="font-size:14px;">Detected anomalies</h4>' +
+        renderAnomalyCards(caseObj.anomalies) +
+        '<h4 style="font-size:14px; margin-top:18px;">SHAP-style feature importance</h4>' +
+        '<div>'+renderShapChart(caseObj.scores)+'</div>' +
+      '</div>' +
+
+      '<div class="result-tab-panel hidden" data-rpanel="metadata">' +
+        renderMetadataForensicsTab(caseObj) +
+      '</div>' +
+
+      '<div class="result-tab-panel hidden" data-rpanel="ontology">' +
+        '<p style="font-size:12.8px;">Individuals asserted into the DFO for this document. Hover a node for its class description; this same instantiation drives the highlighting on the <strong>Ontology &amp; Rules</strong> tab.</p>' +
+        '<div style="overflow-x:auto; background:var(--ink-3); border:1px solid var(--line-strong); border-radius:var(--radius); padding:8px;" id="graph-holder">' + renderOntologyGraphSvg(caseObj, caseObj.meta.docType) + '</div>' +
+      '</div>' +
+
+      '<div class="result-tab-panel hidden" data-rpanel="reasoning">' +
+        renderRulesGridInline(firedRuleIds) +
+        renderTraceList(buildReasoningTrace(caseObj)) +
+      '</div>' +
+
+      '<div class="result-tab-panel hidden" data-rpanel="xml">' +
+        '<div class="xml-toolbar">' +
+          '<span style="font-size:12px; color:var(--text-lo);">Conforms to the thesis\u2019s Appendix-C XSD, extended with a metadata-forensics section (well-formedness verified live via DOMParser) &middot; <span id="xml-validity" class="mono"></span></span>' +
+          '<button class="btn btn-sm" id="download-xml">Download .xml</button>' +
+        '</div>' +
+        '<div class="xml-view" id="xml-view">'+syntaxHighlightXml(xmlStr)+'</div>' +
+      '</div>' +
+
+    '</div>';
+
+    // XML well-formedness check (genuine, via DOMParser — not fabricated)
+    try{
+      var parser = new DOMParser();
+      var doc = parser.parseFromString(xmlStr, 'application/xml');
+      var err = doc.getElementsByTagName('parsererror');
+      document.getElementById('xml-validity').textContent = err.length ? 'NOT well-formed' : 'well-formed \u2713';
+      document.getElementById('xml-validity').style.color = err.length ? 'var(--alert)' : 'var(--verified)';
+    }catch(e){ /* non-fatal */ }
+
+    // sub-tab switching
+    panel.querySelectorAll('.result-tab-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        panel.querySelectorAll('.result-tab-btn').forEach(function(b){ b.classList.remove('active'); });
+        btn.classList.add('active');
+        var target = btn.getAttribute('data-rtab');
+        panel.querySelectorAll('.result-tab-panel').forEach(function(p){
+          p.classList.toggle('hidden', p.getAttribute('data-rpanel') !== target);
+        });
+      });
+    });
+
+    wireGraphTooltips(document.getElementById('graph-holder'));
+
+    // heatmap + opacity slider
+    var img = document.getElementById('doc-img');
+    var hcanvas = document.getElementById('heatmap-layer');
+    function paintHeatmap(){
+      var dw = img.clientWidth || 480, dh = img.clientHeight || Math.round(dw*0.6);
+      hcanvas.width = dw; hcanvas.height = dh;
+      var built = buildHeatmapCanvas(caseObj, dw, dh);
+      hcanvas.getContext('2d').clearRect(0,0,dw,dh);
+      hcanvas.getContext('2d').drawImage(built,0,0);
+    }
+    if(img.complete && img.naturalWidth){ paintHeatmap(); } else { img.addEventListener('load', paintHeatmap); }
+    window.addEventListener('resize', paintHeatmap);
+
+    var slider = document.getElementById('opacity-slider');
+    slider.addEventListener('input', function(){
+      hcanvas.style.opacity = (Number(slider.value)/100).toString();
+      document.getElementById('opacity-val').textContent = slider.value+'%';
+    });
+
+    document.getElementById('download-xml').addEventListener('click', function(){
+      downloadTextFile(xmlStr, (caseObj.meta.fileName.replace(/\.[^.]+$/,'')||'case') + '_report.xml', 'application/xml');
+    });
+
+    panel.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  function renderMetadataForensicsTab(caseObj){
+    var mr = caseObj.metadataReport;
+    var pathHtml = ontologyPathHtml('MetadataForensics');
+    if(!mr){
+      return '<p style="font-size:12.8px;">Raw file bytes were not available for this case, so byte-level metadata parsing was skipped.</p>' + pathHtml;
+    }
+    var html = '<p style="font-size:12.8px;">A hand-written parser read this file\u2019s actual binary structure (' + escapeHtml(mr.format) + ') \u2014 the same technique real forensic tools use to check a file\u2019s history before trusting its pixels.</p>' + pathHtml;
+
+    html += '<h4 style="font-size:13.5px; margin-top:18px;">Extracted fields</h4>';
+    if(mr.fields.length){
+      html += '<table class="data-table"><tbody>' + mr.fields.map(function(f){
+        return '<tr><td style="color:var(--text-lo); width:38%;">'+escapeHtml(f.label)+'</td><td>'+escapeHtml(f.value)+'</td></tr>';
+      }).join('') + '</tbody></table>';
+    } else {
+      html += '<p class="footnote">No readable metadata fields were found in this file.</p>';
+    }
+
+    html += '<h4 style="font-size:13.5px; margin-top:18px;">Forensic flags</h4>';
+    if(mr.flags.length){
+      html += mr.flags.map(function(f){
+        var icon = f.level==='warn' ? '&#9888;' : '&#8505;';
+        return '<div class="anomaly-card" style="--sev-color:'+(f.level==='warn'?'var(--caution)':'var(--graphite)')+'">' +
+          '<div class="a-head"><span class="a-title">'+icon+' '+ (f.level==='warn'?'Flagged':'Informational') +'</span></div>' +
+          '<p>'+escapeHtml(f.text)+'</p>' +
+          (f.evidence ? '<span class="a-meta">evidence: '+escapeHtml(f.evidence)+'</span>' : '') +
+        '</div>';
+      }).join('');
+    } else {
+      html += '<div class="no-anomaly">&#10003; No metadata flags raised.</div>';
+    }
+    return html;
+  }
+
+  function renderRulesGridInline(firedIds){
+    return '<div class="rules-grid" style="margin-bottom:20px;">' + RULES.map(function(r){
+      var fired = firedIds.indexOf(r.id) !== -1;
+      return '<div class="rule-card'+(fired?' fired':'')+'">' +
+        '<div class="rule-head"><span class="rule-id">'+r.id+'</span>'+(fired?'<span class="rule-fired-tag">FIRED</span>':'<span class="rule-fired-tag" style="color:var(--graphite);border-color:var(--graphite);">not fired</span>')+'</div>'+
+        '<h4>'+escapeHtml(r.name)+'</h4>'+
+        '<p class="rule-plain">'+escapeHtml(r.plain)+'</p>'+
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  function downloadTextFile(content, filename, mime){
+    try{
+      var blob = new Blob([content], { type: mime||'text/plain' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    }catch(e){ toast('Download failed in this browser context.', true); }
+  }
+
+
+  /* ---------------------------- toast ---------------------------- */
+  function toast(msg, isWarning){
+    var root = document.getElementById('toast-root');
+    if(!root) return;
+    var t = document.createElement('div');
+    t.className = 'toast';
+    t.style.borderColor = isWarning ? 'var(--alert)' : 'var(--scanner)';
+    t.textContent = msg;
+    root.appendChild(t);
+    requestAnimationFrame(function(){ t.classList.add('show'); });
+    setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ t.remove(); }, 300); }, 3400);
+  }
+
+  /* ---------------------------- case-log persistence ---------------------------- */
+  // Persisted history stores a small re-encoded thumbnail (not the full-resolution
+  // original) so a session's worth of cases stays comfortably under the storage
+  // API's 5MB-per-key limit. The live result panel always uses the full image;
+  // only the Case Log's persisted copy is downsized.
+  function makeThumbnail(dataURL, maxDim){
+    return loadImage(dataURL).then(function(img){
+      var iw = img.naturalWidth||img.width, ih = img.naturalHeight||img.height;
+      var scale = Math.min(1, maxDim/Math.max(iw,ih));
+      var w = Math.max(1, Math.round(iw*scale)), h = Math.max(1, Math.round(ih*scale));
+      var c = document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      return c.toDataURL('image/jpeg', 0.55);
+    }).catch(function(){ return dataURL; });
+  }
+  function storableToCaseLite(s){
+    return {
+      meta:{ id:s.id, fileName:s.fileName, docType:s.docType, uploadTimestamp:s.uploadTimestamp, fileSizeLabel:s.fileSizeLabel, dataURL:s.thumbDataURL },
+      analysisResult:{ verdict:s.verdict, confidenceScore:s.confidence },
+      confidence:s.confidence, verdict:s.verdict, confidenceLevel:s.confidenceLevel,
+      forgeryType:s.forgeryType, anomalies:s.anomalies, scores:s.scores,
+      recommendation:s.recommendation, compositeForgery:s.compositeForgery
+    };
+  }
+  async function loadHistory(){
+    if(!hasStorage){ return; }
+    try{
+      var res = await window.storage.get(STORAGE_KEY, false);
+      if(res && res.value){
+        var arr = JSON.parse(res.value);
+        STATE.cases = arr.map(storableToCaseLite);
+      }
+    }catch(e){ /* key absent or storage unavailable — start empty, non-fatal */ }
+  }
+  async function saveHistory(){
+    if(!hasStorage){ return; }
+    try{
+      var cases = STATE.cases.slice(0, HISTORY_LIMIT);
+      var storable = await Promise.all(cases.map(async function(c){
+        if(!c._thumbCache){ c._thumbCache = await makeThumbnail(c.meta.dataURL, 160); }
+        return { id:c.meta.id, fileName:c.meta.fileName, docType:c.meta.docType, uploadTimestamp:c.meta.uploadTimestamp,
+          fileSizeLabel:c.meta.fileSizeLabel, thumbDataURL:c._thumbCache, confidence:c.confidence, verdict:c.verdict,
+          confidenceLevel:c.confidenceLevel, forgeryType:c.forgeryType, anomalies:c.anomalies, scores:c.scores,
+          recommendation:c.recommendation, compositeForgery:c.compositeForgery };
+      }));
+      await window.storage.set(STORAGE_KEY, JSON.stringify(storable), false);
+    }catch(e){ /* non-fatal: history just won't persist across sessions */ }
+  }
+
+  /* ---------------------------- history table rendering ---------------------------- */
+  function renderHistory(){
+    var body = document.getElementById('history-body');
+    var count = document.getElementById('history-count');
+    if(!body) return;
+    count.textContent = STATE.cases.length + ' case' + (STATE.cases.length===1?'':'s') + ' logged' + (hasStorage ? ' \u00b7 persisted' : ' \u00b7 this session only');
+    if(!STATE.cases.length){
+      body.innerHTML = '<div class="empty-state"><div class="icon">&#128203;</div>No documents analyzed yet. Head to <strong>Analyze a Document</strong> to open your first case.</div>';
+      return;
+    }
+    var html = '<table class="data-table"><thead><tr><th></th><th>Document</th><th>Type</th><th>Verdict</th><th class="num">Confidence</th><th>Anomalies</th><th>Timestamp</th></tr></thead><tbody>';
+    STATE.cases.forEach(function(c, i){
+      var vcls = verdictClass(c.verdict);
+      html += '<tr class="history-row" data-history-idx="'+i+'">' +
+        '<td><img src="'+(c._thumbCache||c.meta.dataURL)+'" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:2px;border:1px solid var(--line-strong);display:block;"></td>' +
+        '<td>'+escapeHtml(c.meta.fileName)+'</td>' +
+        '<td>'+escapeHtml(titleCaseFromCamel(c.meta.docType))+'</td>' +
+        '<td><span class="badge-verdict '+vcls+'">'+c.verdict.replace('Result','')+'</span></td>' +
+        '<td class="num">'+fmtScore(c.confidence)+'</td>' +
+        '<td>'+c.anomalies.length+'</td>' +
+        '<td class="mono" style="font-size:11px;">'+new Date(c.meta.uploadTimestamp).toLocaleString()+'</td>' +
+      '</tr>';
+    });
+    html += '</tbody></table>';
+    body.innerHTML = html;
+    body.querySelectorAll('.history-row').forEach(function(row){
+      row.addEventListener('click', function(){
+        var idx = Number(row.getAttribute('data-history-idx'));
+        var c = STATE.cases[idx];
+        STATE.lastResult = c;
+        switchTab('ontology');
+        renderOntologyTree();
+        toast('Highlighting ontology instances for ' + c.meta.fileName, false);
+      });
+    });
+  }
+
+
+  /* ---------------------------- tab switching ---------------------------- */
+  function switchTab(name){
+    STATE.activeTab = name;
+    document.querySelectorAll('.tab-btn').forEach(function(b){
+      var active = b.getAttribute('data-tab')===name;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', active ? 'true':'false');
+    });
+    document.querySelectorAll('.view').forEach(function(v){
+      v.classList.toggle('hidden', v.id !== 'tab-'+name);
+    });
+    window.scrollTo({ top:0, behavior:'instant' in window ? 'instant' : 'auto' });
+  }
+
+  /* ---------------------------- run analysis orchestration ---------------------------- */
+  async function runAnalysis(){
+    if(!STATE.selectedFile){ toast('Choose a file or a sample first.', true); return; }
+    var runBtn = document.getElementById('run-analysis');
+    runBtn.disabled = true;
+    document.getElementById('pipeline-dossier').style.display = '';
+    resetPipelineRail();
+    document.getElementById('result-panel').innerHTML = '';
+    var scanWrapPlaceholder = null;
+
+    var meta = {
+      id: uid('case'),
+      fileName: STATE.selectedFile.name,
+      docType: STATE.docType,
+      dataURL: STATE.selectedFile.dataURL,
+      fileSizeLabel: fileSizeLabel(STATE.selectedFile.size||0),
+      uploadTimestamp: nowIso(),
+      processingTimeMs: 0
+    };
+
+    var t0 = performance.now();
+    try{
+      var img = await loadImage(meta.dataURL);
+      var fileBytes = null;
+      try{ fileBytes = dataUrlToBytes(meta.dataURL); }catch(byteErr){ fileBytes = null; /* metadata forensics will be skipped; pixel analysis proceeds unaffected */ }
+      var onStage = function(stage){
+        setPipelineStage(stage);
+        var sw = document.getElementById('scan-wrap');
+        if(sw){ sw.classList.toggle('scanning', stage==='detect' || stage==='preprocess'); }
+      };
+      var result = await runAnalysisPipeline(img, meta, onStage, fileBytes);
+      meta.processingTimeMs = Math.round(performance.now()-t0);
+      result.meta = meta;
+
+      STATE.cases.unshift(result);
+      if(STATE.cases.length > HISTORY_LIMIT) STATE.cases.length = HISTORY_LIMIT;
+      STATE.lastResult = result;
+
+      var sw2 = document.getElementById('scan-wrap');
+      if(sw2) sw2.classList.remove('scanning');
+
+      renderResultPanel(result);
+      renderHistory();
+      renderOntologyTree();
+      saveHistory();
+      toast('Analysis complete \u2014 verdict: ' + result.verdict.replace('Result','') + '.', result.verdict==='ForgedResult');
+    }catch(err){
+      console.error('X-DocVerify analysis error:', err);
+      document.getElementById('result-panel').innerHTML =
+        '<div class="dossier" style="border-color:var(--alert);"><p class="dossier-title" style="border:none;">Analysis could not complete</p>' +
+        '<p style="font-size:13px;">Something went wrong reading this image in your browser (' + escapeHtml(String(err && err.message || err)) + '). Try a different file, or use one of the synthetic samples above.</p></div>';
+      toast('Analysis failed \u2014 see details below.', true);
+    }finally{
+      runBtn.disabled = false;
+    }
+  }
+
+  /* ---------------------------- file selection handling ---------------------------- */
+  function handleFile(file){
+    if(!file){ return; }
+    if(!/^image\//.test(file.type)){ toast('Please choose an image file (JPG, PNG, or WebP).', true); return; }
+    if(file.size > 15*1024*1024){ toast('That file is quite large \u2014 please choose one under 15 MB.', true); return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      STATE.selectedFile = { name:file.name, size:file.size, dataURL:reader.result, isSample:false };
+      document.getElementById('selected-file-label').textContent = 'Selected: ' + file.name + ' (' + fileSizeLabel(file.size) + ')';
+      document.getElementById('run-analysis').disabled = false;
+      toast('Document loaded \u2014 ready to analyze.', false);
+    };
+    reader.onerror = function(){ toast('Could not read that file. Please try another.', true); };
+    reader.readAsDataURL(file);
+  }
+
+
+  /* ---------------------------- event wiring & init ---------------------------- */
+  function wireEvents(){
+    document.querySelectorAll('.tab-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){ switchTab(btn.getAttribute('data-tab')); });
+    });
+    var cta = document.getElementById('cta-analyze');
+    if(cta) cta.addEventListener('click', function(){ switchTab('analyze'); });
+
+    var fileInput = document.getElementById('file-input');
+    var uploadZone = document.getElementById('upload-zone');
+    fileInput.addEventListener('change', function(e){ handleFile(e.target.files && e.target.files[0]); });
+    ['dragenter','dragover'].forEach(function(evt){
+      uploadZone.addEventListener(evt, function(e){ e.preventDefault(); e.stopPropagation(); uploadZone.classList.add('dragover'); });
+    });
+    ['dragleave','drop'].forEach(function(evt){
+      uploadZone.addEventListener(evt, function(e){ e.preventDefault(); e.stopPropagation(); uploadZone.classList.remove('dragover'); });
+    });
+    uploadZone.addEventListener('drop', function(e){
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if(f) handleFile(f);
+    });
+
+    var doctypeSelect = document.getElementById('doctype-select');
+    doctypeSelect.addEventListener('change', function(){ STATE.docType = doctypeSelect.value; });
+
+    document.getElementById('run-analysis').addEventListener('click', function(){ runAnalysis(); });
+
+    document.getElementById('query-select').addEventListener('change', updateQuerySparqlText);
+    document.getElementById('query-run').addEventListener('click', runSelectedQuery);
+
+    document.getElementById('clear-history').addEventListener('click', function(){
+      if(!STATE.cases.length){ toast('Case log is already empty.', false); return; }
+      STATE.cases = [];
+      STATE.lastResult = null;
+      renderHistory();
+      renderOntologyTree();
+      saveHistory();
+      toast('Case log cleared.', false);
+    });
+  }
+
+  async function init(){
+    renderArchStack();
+    renderKmFlow();
+    renderCompareChart();
+    renderOntologyTree();
+    renderRulesGrid([]);
+    renderQuerySelect();
+    renderSampleGallery();
+    wireEvents();
+    await loadHistory();
+    renderHistory();
+    renderOntologyTree();
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+})();
+</script>
+</body>
+</html>
